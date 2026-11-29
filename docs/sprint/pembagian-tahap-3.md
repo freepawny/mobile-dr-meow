@@ -9,6 +9,16 @@ Dokumen ini memecah [sprint-tahap-3.md](./sprint-tahap-3.md) menjadi **empat sub
 
 ---
 
+## Aturan UI Polosan (*Functional-First / Barebones UI*) — WAJIB DIPATUHI AGENT
+
+> [!IMPORTANT]
+> **Desain UI visual BELUM dibuat/difinalisasi pada tahap ini.** Oleh karena itu, saat mengimplementasikan layar (`src/app/`) dan komponen (`src/components/`), seluruh anggota dan AI agent **WAJIB membuat tampilan sepolos dan sesederhana mungkin** (*barebones functional UI*):
+> 1. **Fokus Penuh pada Struktur & Fungsi:** Bangun struktur JSX, alur navigasi, integrasi `services/`/`hooks/`, serta state *loading*, *error*, dan *empty* secara utuh. **DILARANG** membuang waktu atau baris kode untuk dekorasi visual, animasi, shadow, ikon/ilustrasi rumit, atau *custom styling* kompleks.
+> 2. **Gunakan Style Minimalis Bawaan (`commonStyles.ts`):** Cukup pakai `SafeAreaView` + `ScrollView` / `KeyboardAvoidingView` dengan `padding`/`gap` dasar, border sederhana pada input teks agar terlihat, dan tinggi minimal sentuh (`minHeight: 44/48` via `commonStyles`) agar layar tetap dapat diuji di perangkat/emulator. File `src/styles/customerStyles.ts` dan `src/styles/internalStyles.ts` cukup berisi placeholder minimal hingga fase *UI polish* dimulai.
+> 3. **Tetap Jaga Aksesibilitas Native:** Prop `accessibilityRole`, `accessibilityLabel`, dan `accessibilityState` tetap wajib dipasang sejak awal karena melekat pada struktur JSX, bukan dekorasi visual.
+
+---
+
 ## Peta Kerja Paralel (3 Fase)
 
 ```text
