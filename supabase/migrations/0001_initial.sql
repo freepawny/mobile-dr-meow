@@ -280,6 +280,7 @@ $$;
 create or replace function public.get_booking_by_code(p_code text)
 returns jsonb
 language plpgsql
+stable
 security definer
 set search_path = public
 as $$
