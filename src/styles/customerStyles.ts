@@ -30,6 +30,13 @@ export const customerStyles = StyleSheet.create({
     backgroundColor: COLORS.primarySurface,
     borderColor: COLORS.primary,
   },
+  chipDisabled: {
+    opacity: 0.6,
+  },
+  flexButton: {
+    flex: 1,
+    minWidth: TOUCH_TARGET.MIN_SIZE,
+  },
   chipText: {
     fontSize: TYPOGRAPHY.sm,
     color: COLORS.textPrimary,
@@ -62,6 +69,11 @@ export const customerStyles = StyleSheet.create({
     backgroundColor: COLORS.primarySurface,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
+  },
+  infoBoxText: {
+    color: COLORS.primary,
+    fontSize: TYPOGRAPHY.sm,
+    fontWeight: '600',
   },
   photo: {
     width: '100%',

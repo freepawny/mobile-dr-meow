@@ -5,29 +5,20 @@
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppButton } from '@/components/common/AppButton';
+import { BranchContactActions } from '@/components/customer/BranchContactActions';
+import {
+  PACKAGE_LABELS,
+  WEIGHT_LABELS,
+  WEIGHT_OPTIONS,
+} from '@/constants/customerOptions';
 import { BRANCHES, PACKAGE_PRICES, TIME_SLOTS } from '@/constants/businessRules';
 import { getLastBookingCode } from '@/services/bookingService';
-import { callPhone, openWhatsApp } from '@/services/telephonyService';
-import { customerStyles } from '@/styles/customerStyles';
 import { commonStyles } from '@/styles/commonStyles';
-import type { BranchId, GroomingPackageId, WeightCategory } from '@/types';
-
-const PACKAGE_LABELS: Record<GroomingPackageId, string> = {
-  komplit: 'Grooming Komplit',
-  hair_skin: 'Hair & Skin',
-  sensitive_skin: 'Sensitive Skin',
-};
-
-const WEIGHT_LABELS: Record<WeightCategory, string> = {
-  XS: 'XS < 1,5 kg',
-  S: 'S < 2 kg',
-  M_L: 'M/L 2 - 5 kg',
-  XL: 'XL > 5 kg',
-};
-
-const BRANCH_IDS: BranchId[] = ['sukun', 'pakis'];
+import { customerStyles } from '@/styles/customerStyles';
+import type { GroomingPackageId } from '@/types';
 
 /**
  * Layar beranda publik DR. MEOWW: katalog paket, info cabang, dan pintasan booking.
@@ -50,14 +41,6 @@ export default function CustomerHomeScreen() {
     }, [])
   );
 
-  const handleCallBranch = useCallback((phone: string) => {
-    void callPhone(phone);
-  }, []);
-
-  const handleWhatsAppBranch = useCallback((phone: string, name: string) => {
-    void openWhatsApp(phone, `Halo ${name}, saya ingin bertanya tentang layanan DR. MEOWW.`);
-  }, []);
-
   return (
     <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
       <ScrollView contentContainerStyle={commonStyles.scrollContent}>
@@ -77,13 +60,16 @@ export default function CustomerHomeScreen() {
               Lacak Booking Terakhir
             </Text>
             <Text style={commonStyles.bodyText}>Kode: {lastBookingCode}</Text>
-            <Pressable
-              style={commonStyles.primaryButton}
-              accessibilityRole="button"
+            <AppButton
+              label="Lihat Status"
+              onPress={() =>
+                router.push({
+                  pathname: '/(customer)/tracking',
+                  params: { code: lastBookingCode },
+                })
+              }
               accessibilityLabel={`Lacak booking terakhir ${lastBookingCode}`}
-              onPress={() => router.push({ pathname: '/(customer)/tracking', params: { code: lastBookingCode } })}>
-              <Text style={commonStyles.primaryButtonText}>Lihat Status</Text>
-            </Pressable>
+            />
           </View>
         ) : null}
 
@@ -91,12 +77,13 @@ export default function CustomerHomeScreen() {
           <Text style={commonStyles.sectionTitle} accessibilityRole="header">
             Katalog Paket Grooming
           </Text>
-          {(Object.keys(PACKAGE_PRICES) as GroomingPackageId[]).map((packageId) => (
+          {(Object.keys(PACKAGE_LABELS) as GroomingPackageId[]).map((packageId) => (
             <View key={packageId} style={customerStyles.section}>
               <Text style={commonStyles.bodyText}>{PACKAGE_LABELS[packageId]}</Text>
-              {(Object.keys(WEIGHT_LABELS) as WeightCategory[]).map((weight) => (
-                <Text key={weight} style={commonStyles.secondaryText}>
-                  {WEIGHT_LABELS[weight]} — Rp {PACKAGE_PRICES[packageId][weight].toLocaleString('id-ID')}
+              {WEIGHT_OPTIONS.map((weight) => (
+                <Text key={weight.value} style={commonStyles.secondaryText}>
+                  {WEIGHT_LABELS[weight.value]} — Rp{' '}
+                  {PACKAGE_PRICES[packageId][weight.value].toLocaleString('id-ID')}
                 </Text>
               ))}
             </View>
@@ -107,32 +94,18 @@ export default function CustomerHomeScreen() {
           <Text style={commonStyles.sectionTitle} accessibilityRole="header">
             Cabang Operasional
           </Text>
-          {BRANCH_IDS.map((branchId) => {
-            const branch = BRANCHES[branchId];
-            return (
-              <View key={branchId} style={customerStyles.section}>
-                <Text style={commonStyles.bodyText}>{branch.name}</Text>
-                <Text style={commonStyles.secondaryText}>{branch.address}</Text>
-                <Text style={commonStyles.secondaryText}>{branch.phone}</Text>
-                <View style={customerStyles.row}>
-                  <Pressable
-                    style={commonStyles.outlineButton}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Telepon ${branch.name}`}
-                    onPress={() => handleCallBranch(branch.phone)}>
-                    <Text style={commonStyles.outlineButtonText}>Telepon</Text>
-                  </Pressable>
-                  <Pressable
-                    style={commonStyles.outlineButton}
-                    accessibilityRole="button"
-                    accessibilityLabel={`WhatsApp ${branch.name}`}
-                    onPress={() => handleWhatsAppBranch(branch.phone, branch.name)}>
-                    <Text style={commonStyles.outlineButtonText}>WhatsApp</Text>
-                  </Pressable>
-                </View>
-              </View>
-            );
-          })}
+          {Object.values(BRANCHES).map((branch) => (
+            <View key={branch.id} style={customerStyles.section}>
+              <Text style={commonStyles.bodyText}>{branch.name}</Text>
+              <Text style={commonStyles.secondaryText}>{branch.address}</Text>
+              <Text style={commonStyles.secondaryText}>{branch.phone}</Text>
+              <BranchContactActions
+                branchName={branch.name}
+                phone={branch.phone}
+                whatsappText={`Halo ${branch.name}, saya ingin bertanya tentang layanan DR. MEOWW.`}
+              />
+            </View>
+          ))}
         </View>
 
         <View style={commonStyles.card}>
@@ -142,29 +115,25 @@ export default function CustomerHomeScreen() {
           <Text style={commonStyles.secondaryText}>
             Slot tersedia: {TIME_SLOTS.length} pilihan waktu (libur Jumat).
           </Text>
-          <Pressable
-            style={commonStyles.primaryButton}
-            accessibilityRole="button"
+          <AppButton
+            label="Buat Reservasi"
+            onPress={() => router.push('/(customer)/booking')}
             accessibilityLabel="Buat reservasi grooming baru"
-            onPress={() => router.push('/(customer)/booking')}>
-            <Text style={commonStyles.primaryButtonText}>Buat Reservasi</Text>
-          </Pressable>
-          <Pressable
-            style={commonStyles.outlineButton}
-            accessibilityRole="button"
+          />
+          <AppButton
+            label="Lacak Booking"
+            variant="outline"
+            onPress={() => router.push('/(customer)/tracking')}
             accessibilityLabel="Lacak booking dengan kode"
-            onPress={() => router.push('/(customer)/tracking')}>
-            <Text style={commonStyles.outlineButtonText}>Lacak Booking</Text>
-          </Pressable>
+          />
         </View>
 
-        <Pressable
-          style={commonStyles.outlineButton}
-          accessibilityRole="button"
+        <AppButton
+          label="Portal Internal (Driver / Staf)"
+          variant="outline"
+          onPress={() => router.push('/(internal)/login')}
           accessibilityLabel="Buka portal masuk driver dan staf klinik"
-          onPress={() => router.push('/(internal)/login')}>
-          <Text style={commonStyles.outlineButtonText}>Portal Internal (Driver / Staf)</Text>
-        </Pressable>
+        />
       </ScrollView>
     </SafeAreaView>
   );

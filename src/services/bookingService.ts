@@ -164,7 +164,7 @@ export async function createGuestBooking(
     p_total_price: payload.totalPrice,
   };
 
-  const result = await apiPost<unknown>('/rest/v1/rpc/create_guest_booking', rpcPayload, signal);
+  const result = await apiPost<unknown>('/rest/v1/rpc/create_guest_booking', rpcPayload, { signal });
   if (!result.ok) {
     console.error('[bookingService.createGuestBooking]', result.error.message);
     return result;
@@ -210,7 +210,7 @@ export async function getBookingByCode(
 
   const result = await apiGet<unknown>(
     `/rest/v1/rpc/get_booking_by_code?p_code=${encodeURIComponent(normalizedCode)}`,
-    signal
+    { signal }
   );
   if (!result.ok) {
     console.error('[bookingService.getBookingByCode]', result.error.message);

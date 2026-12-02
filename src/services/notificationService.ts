@@ -6,14 +6,8 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { NOTIFICATION_CONFIG } from '@/constants/config';
+import { GROOMING_STATUS_LABELS } from '@/constants/customerOptions';
 import type { BookingResponseDTO, BookingStatus } from '@/types';
-
-const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
-  waiting: 'Menunggu Antrian',
-  bathing: 'Sedang Dimandikan',
-  drying_finishing: 'Blower / Finishing',
-  ready: 'Siap Diambil / Diantar',
-};
 
 /**
  * Menetapkan handler foreground agar notifikasi lokal tetap tampil saat app aktif.
@@ -123,7 +117,7 @@ export async function notifyBookingStatusChanged(
   if (previousStatus && previousStatus === booking.groomingStatus) {
     return;
   }
-  const statusLabel = BOOKING_STATUS_LABELS[booking.groomingStatus];
+  const statusLabel = GROOMING_STATUS_LABELS[booking.groomingStatus];
   await scheduleImmediate(
     'Status Grooming Diperbarui',
     `${booking.catName} (${booking.bookingCode}): ${statusLabel}.`,

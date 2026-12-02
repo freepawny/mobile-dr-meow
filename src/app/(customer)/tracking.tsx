@@ -5,33 +5,19 @@
 
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  AppState,
-  Image,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, AppState, Image, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppButton } from '@/components/common/AppButton';
+import { AppTextInput } from '@/components/common/AppTextInput';
+import { BranchContactActions } from '@/components/customer/BranchContactActions';
+import { TrackingProgress } from '@/components/customer/TrackingProgress';
+import { TrackingSummary } from '@/components/customer/TrackingSummary';
 import { BRANCHES } from '@/constants/businessRules';
 import { getBookingByCode } from '@/services/bookingService';
 import { notifyBookingStatusChanged } from '@/services/notificationService';
-import { callPhone, openWhatsApp } from '@/services/telephonyService';
-import { customerStyles } from '@/styles/customerStyles';
 import { commonStyles } from '@/styles/commonStyles';
+import { customerStyles } from '@/styles/customerStyles';
 import type { BookingResponseDTO, BookingStatus } from '@/types';
-
-const STATUS_ORDER: BookingStatus[] = ['waiting', 'bathing', 'drying_finishing', 'ready'];
-
-const STATUS_LABELS: Record<BookingStatus, string> = {
-  waiting: 'Menunggu Antrian',
-  bathing: 'Sedang Dimandikan',
-  drying_finishing: 'Blower / Finishing',
-  ready: 'Siap Diambil / Diantar',
-};
 
 /**
  * Layar konfirmasi pasca-booking sekaligus live tracking berbasis booking_code.
@@ -44,8 +30,19 @@ export default function CustomerTrackingScreen() {
   const [booking, setBooking] = useState<BookingResponseDTO | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const lastStatusRef = useRef<BookingStatus | undefined>(undefined);
   const activeCodeRef = useRef<string>(initialCode);
+  const isMountedRef = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const loadBooking = useCallback(async (code: string) => {
     const normalized = code.trim().toUpperCase();
@@ -53,21 +50,36 @@ export default function CustomerTrackingScreen() {
       setErrorMessage('Masukkan kode booking terlebih dahulu.');
       return;
     }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setIsLoading(true);
     setErrorMessage(null);
-    const result = await getBookingByCode(normalized);
+
+    const result = await getBookingByCode(normalized, controller.signal);
+    if (!isMountedRef.current || controller.signal.aborted) {
+      return;
+    }
     setIsLoading(false);
+
     if (!result.ok) {
       setBooking(null);
       setErrorMessage(result.error.message);
       return;
     }
-    activeCodeRef.current = result.data.bookingCode;
-    setBooking(result.data);
-    if (lastStatusRef.current && lastStatusRef.current !== result.data.groomingStatus) {
+
+    const isSameBooking = activeCodeRef.current === result.data.bookingCode;
+    if (
+      isSameBooking &&
+      lastStatusRef.current &&
+      lastStatusRef.current !== result.data.groomingStatus
+    ) {
       await notifyBookingStatusChanged(result.data, lastStatusRef.current);
     }
     lastStatusRef.current = result.data.groomingStatus;
+    activeCodeRef.current = result.data.bookingCode;
+    setBooking(result.data);
   }, []);
 
   useFocusEffect(
@@ -88,7 +100,6 @@ export default function CustomerTrackingScreen() {
   }, [loadBooking]);
 
   const branch = booking ? BRANCHES[booking.branchId] : null;
-  const activeStatusIndex = booking ? STATUS_ORDER.indexOf(booking.groomingStatus) : -1;
 
   return (
     <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
@@ -100,23 +111,21 @@ export default function CustomerTrackingScreen() {
           <Text style={commonStyles.secondaryText}>
             Masukkan kode booking untuk melihat progres grooming dan bukti layanan.
           </Text>
-          <TextInput
-            style={customerStyles.input}
+          <AppTextInput
+            label="Kode Booking"
             value={codeInput}
             onChangeText={setCodeInput}
-            placeholder="DMW-XXXXXXXX"
+            placeholder="MW-XXXXXXXX"
             autoCapitalize="characters"
+            editable={!isLoading}
             accessibilityLabel="Kode booking"
           />
-          <Pressable
-            style={commonStyles.primaryButton}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: isLoading, busy: isLoading }}
+          <AppButton
+            label="Cari Booking"
+            onPress={() => void loadBooking(codeInput)}
+            loading={isLoading}
             accessibilityLabel="Cari booking berdasarkan kode"
-            disabled={isLoading}
-            onPress={() => void loadBooking(codeInput)}>
-            <Text style={commonStyles.primaryButtonText}>{isLoading ? 'Mencari...' : 'Cari Booking'}</Text>
-          </Pressable>
+          />
           {errorMessage ? (
             <View style={customerStyles.errorBox} accessibilityLiveRegion="polite">
               <Text style={customerStyles.errorText}>{errorMessage}</Text>
@@ -128,46 +137,12 @@ export default function CustomerTrackingScreen() {
 
         {booking ? (
           <>
-            <View style={commonStyles.card}>
-              <Text style={commonStyles.sectionTitle} accessibilityRole="header">
-                {booking.catName} — {booking.bookingCode}
-              </Text>
-              <Text style={commonStyles.bodyText}>Cabang: {branch?.name ?? booking.branchId}</Text>
-              <Text style={commonStyles.secondaryText}>
-                Jadwal: {booking.bookingDate} / {booking.timeSlot}
-              </Text>
-              <Text style={commonStyles.secondaryText}>Metode: {booking.serviceMethod}</Text>
-              <Text style={commonStyles.bodyText} accessibilityLiveRegion="polite">
-                Status: {STATUS_LABELS[booking.groomingStatus]}
-              </Text>
-              {booking.dispatchStatus ? (
-                <Text style={commonStyles.secondaryText}>Logistik: {booking.dispatchStatus}</Text>
-              ) : null}
-            </View>
+            <TrackingSummary
+              booking={booking}
+              branchName={branch?.name ?? booking.branchId}
+            />
 
-            <View style={commonStyles.card}>
-              <Text style={commonStyles.sectionTitle} accessibilityRole="header">
-                Progres Grooming
-              </Text>
-              {STATUS_ORDER.map((status, index) => {
-                const isActive = index === activeStatusIndex;
-                const isDone = index < activeStatusIndex;
-                return (
-                  <View
-                    key={status}
-                    style={[customerStyles.infoBox, isActive && customerStyles.chipActive]}
-                    accessibilityLabel={`${STATUS_LABELS[status]}${isDone ? ' selesai' : ''}${
-                      isActive ? ' sedang berlangsung' : ''
-                    }`}>
-                    <Text style={commonStyles.bodyText}>
-                      {index + 1}. {STATUS_LABELS[status]}
-                      {isDone ? ' ✓' : ''}
-                      {isActive ? ' •' : ''}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
+            <TrackingProgress currentStatus={booking.groomingStatus} />
 
             {typeof booking.temperatureC === 'number' ? (
               <View style={commonStyles.card}>
@@ -201,37 +176,20 @@ export default function CustomerTrackingScreen() {
                 </Text>
                 <Text style={commonStyles.bodyText}>{branch.name}</Text>
                 <Text style={commonStyles.secondaryText}>{branch.phone}</Text>
-                <View style={customerStyles.row}>
-                  <Pressable
-                    style={commonStyles.outlineButton}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Telepon ${branch.name}`}
-                    onPress={() => void callPhone(branch.phone)}>
-                    <Text style={commonStyles.outlineButtonText}>Telepon</Text>
-                  </Pressable>
-                  <Pressable
-                    style={commonStyles.outlineButton}
-                    accessibilityRole="button"
-                    accessibilityLabel={`WhatsApp ${branch.name}`}
-                    onPress={() =>
-                      void openWhatsApp(
-                        branch.phone,
-                        `Halo ${branch.name}, saya ingin menanyakan booking ${booking.bookingCode}.`
-                      )
-                    }>
-                    <Text style={commonStyles.outlineButtonText}>WhatsApp</Text>
-                  </Pressable>
-                </View>
+                <BranchContactActions
+                  branchName={branch.name}
+                  phone={branch.phone}
+                  whatsappText={`Halo ${branch.name}, saya ingin menanyakan booking ${booking.bookingCode}.`}
+                />
               </View>
             ) : null}
 
-            <Pressable
-              style={commonStyles.outlineButton}
-              accessibilityRole="button"
+            <AppButton
+              label="Muat Ulang Status"
+              variant="outline"
+              onPress={() => void loadBooking(booking.bookingCode)}
               accessibilityLabel="Muat ulang status booking"
-              onPress={() => void loadBooking(booking.bookingCode)}>
-              <Text style={commonStyles.outlineButtonText}>Muat Ulang Status</Text>
-            </Pressable>
+            />
           </>
         ) : null}
       </ScrollView>
