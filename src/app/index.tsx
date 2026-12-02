@@ -1,9 +1,9 @@
 /**
- * @file Entry gate aplikasi yang mengarahkan pengguna awal ke alur Customer (Guest).
+ * @file Entry gate aplikasi yang mengarahkan pengguna sesuai hasil validasi sesi cold start.
  * @layer App
  */
 
-import { Redirect } from 'expo-router';
+import { Redirect, type Href } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { COLORS } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,10 +11,10 @@ import { commonStyles } from '@/styles/commonStyles';
 
 /**
  * Layar gerbang masuk aplikasi saat cold start.
- * @returns Indikator loading sementara sesi dibaca, lalu Redirect sesuai status sesi.
+ * @returns Indikator loading sementara sesi diverifikasi, lalu Redirect ke alur internal, login, atau customer.
  */
 export default function EntryGateScreen() {
-  const { isLoading } = useAuth();
+  const { session, isLoading, authError } = useAuth();
 
   if (isLoading) {
     return (
@@ -24,6 +24,14 @@ export default function EntryGateScreen() {
         <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
+  }
+
+  if (session) {
+    return <Redirect href={'/(internal)' as Href} />;
+  }
+
+  if (authError) {
+    return <Redirect href="/(internal)/login" />;
   }
 
   return <Redirect href="/(customer)" />;
