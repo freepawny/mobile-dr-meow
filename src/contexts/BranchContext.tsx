@@ -3,7 +3,8 @@
  * @layer Contexts
  */
 
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import type { BranchId } from '@/types';
 
 /** Nilai kontrak BranchContext untuk sinkronisasi filter cabang antar layar. */
@@ -15,12 +16,19 @@ export interface BranchContextValue {
 const BranchContext = createContext<BranchContextValue | null>(null);
 
 /**
- * Provider status cabang aktif dengan nilai awal Cabang Sukun.
+ * Provider status cabang aktif dengan nilai awal Cabang Sukun dan sinkronisasi sesi internal.
  * @param props Properti children pembungkus pohon komponen.
  * @returns Elemen React Provider untuk BranchContext.
  */
 export function BranchProvider({ children }: { children: React.ReactNode }) {
-  const [activeBranchId, setActiveBranchId] = useState<BranchId>('sukun');
+  const { session } = useAuth();
+  const [selectedBranchId, setSelectedBranchId] = useState<BranchId>('sukun');
+
+  const activeBranchId: BranchId = session?.branchId ?? selectedBranchId;
+
+  const setActiveBranchId = useCallback((branchId: BranchId) => {
+    setSelectedBranchId(branchId);
+  }, []);
 
   return (
     <BranchContext.Provider value={{ activeBranchId, setActiveBranchId }}>

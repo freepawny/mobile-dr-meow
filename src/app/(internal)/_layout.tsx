@@ -1,16 +1,38 @@
 /**
- * @file Stack layout untuk grup rute internal (Driver & Staf Klinik).
+ * @file Stack layout dan route guard deklaratif untuk grup rute internal (Driver & Staf Klinik).
  * @layer App
  */
 
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/theme';
+import { useRouteGuard } from '@/hooks/useRouteGuard';
+import { commonStyles } from '@/styles/commonStyles';
 
 /**
- * Navigator Stack untuk portal autentikasi dan operasional internal cabang.
- * @returns Komponen Stack Expo Router.
+ * Navigator Stack untuk portal autentikasi dan operasional internal cabang dengan route guard aktif.
+ * @returns Komponen Redirect bila akses tidak sah, loading saat memeriksa sesi, atau Stack internal.
  */
 export default function InternalLayout() {
+  const { isChecking, redirectHref } = useRouteGuard();
+
+  if (isChecking) {
+    return (
+      <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
+        <View
+          style={[commonStyles.screen, { alignItems: 'center', justifyContent: 'center' }]}
+          accessibilityLabel="Memverifikasi akses portal internal">
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (redirectHref) {
+    return <Redirect href={redirectHref} />;
+  }
+
   return (
     <Stack
       screenOptions={{
