@@ -4,7 +4,7 @@
  */
 
 import { StyleSheet } from 'react-native';
-import { SPACING, TOUCH_TARGET } from '@/constants/theme';
+import { SPACING } from '@/constants/theme';
 
 /** Style dasar daftar SCR-05 tanpa dekorasi visual khusus. */
 export const internalStyles = StyleSheet.create({
@@ -17,9 +17,8 @@ export const internalStyles = StyleSheet.create({
     flexDirection: 'row',
     gap: SPACING.sm,
   },
-  actionButton: {
-    minHeight: TOUCH_TARGET.PRIMARY_CTA_HEIGHT,
-    minWidth: TOUCH_TARGET.MIN_SIZE,
-    flex: 1,
+  photoPreview: {
+    width: '100%',
+    height: 220,
   },
 });
