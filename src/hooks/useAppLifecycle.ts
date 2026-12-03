@@ -133,7 +133,6 @@ export function useAppLifecycle({
 
   const revalidate = useCallback(async (): Promise<void> => {
     try {
-      // TODO: Hubungkan ke revalidasi profil remote dari authService saat tersedia.
       await revalidateRef.current();
     } catch {
       console.error('[useAppLifecycle.revalidate]', 'Revalidasi sesi/profil gagal.');
