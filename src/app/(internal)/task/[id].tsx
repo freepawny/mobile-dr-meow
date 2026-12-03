@@ -6,23 +6,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useAuth } from '@/contexts/AuthContext';
+import { useLocalSearchParams } from 'expo-router';
+import { AppButton } from '@/components/common/AppButton';
+import { CameraCaptureModal } from '@/components/common/CameraCaptureModal';
+import { AppTextInput } from '@/components/common/AppTextInput';
 import { CLINICAL_TEMP_RANGE } from '@/constants/businessRules';
 import { isTempNormal } from '@/utils/businessLogic';
 import { fetchBranchTasks, updateTaskStatus, uploadTaskPhoto } from '@/services/taskService';
+import { callPhone } from '@/services/telephonyService';
 import { commonStyles } from '@/styles/commonStyles';
+import { internalStyles } from '@/styles/internalStyles';
+import { useRouteGuard } from '@/hooks/useRouteGuard';
 import type {
   BookingStatus,
   DispatchStatus,
@@ -50,7 +52,12 @@ const DISPATCH_STEPS: Partial<Record<DispatchStatus, DispatchStatus>> = {
  * @returns True bila status adalah status grooming.
  */
 function isGroomingStatus(status: BookingStatus | DispatchStatus): status is BookingStatus {
-  return status === 'waiting' || status === 'bathing' || status === 'drying_finishing' || status === 'ready';
+  return (
+    status === 'waiting' ||
+    status === 'bathing' ||
+    status === 'drying_finishing' ||
+    status === 'ready'
+  );
 }
 
 /**
@@ -69,33 +76,21 @@ function isDispatchTaskStatus(status: BookingStatus | DispatchStatus): status is
 }
 
 /**
- * Membuka fallback capture sampai MOD-01 tersedia pada branch integrasi.
- * @returns URI lokal foto, atau null selama komponen kamera belum terhubung.
- */
-async function capturePhotoFallback(): Promise<string | null> {
-  try {
-    // TODO: Ganti fallback ini dengan hasil CameraCaptureModal (MOD-01) saat tersedia.
-    Alert.alert('Kamera belum tersedia', 'Integrasi CameraCaptureModal belum tergabung.');
-    return null;
-  } catch {
-    console.error('[SCR-06.capturePhotoFallback]', 'Gagal membuka fallback kamera.');
-    return null;
-  }
-}
-
-/**
  * Menampilkan detail tugas dan aksi yang dibatasi berdasarkan role akun internal.
  * @returns Layar detail SCR-06.
  */
 export default function InternalTaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, isLoading: isAuthLoading } = useAuth();
+  const { isChecking, session } = useRouteGuard();
+  const sessionId = session?.userId;
   const [task, setTask] = useState<InternalTaskDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [temperatureInput, setTemperatureInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isCameraVisible, setIsCameraVisible] = useState(false);
   const [photoSignedUrl, setPhotoSignedUrl] = useState<string | null>(null);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const isMountedRef = useRef(false);
@@ -105,6 +100,7 @@ export default function InternalTaskDetailScreen() {
     try {
       setIsLoading(true);
       setErrorMessage(null);
+      setSuccessMessage(null);
       if (typeof id !== 'string' || id.trim().length === 0) {
         setTask(null);
         setErrorMessage('ID tugas tidak valid.');
@@ -147,15 +143,13 @@ export default function InternalTaskDetailScreen() {
 
   useEffect(() => {
     isMountedRef.current = true;
-    if (!isAuthLoading && !session) {
-      router.replace('/(internal)/login');
-    } else if (!isAuthLoading && session) {
+    if (!isChecking && sessionId) {
       void loadTask();
     }
     return () => {
       isMountedRef.current = false;
     };
-  }, [isAuthLoading, loadTask, session]);
+  }, [isChecking, loadTask, sessionId]);
 
   const temperatureC = useMemo(() => {
     if (!temperatureInput.trim()) {
@@ -178,6 +172,7 @@ export default function InternalTaskDetailScreen() {
         return;
       }
       if (role === 'staff' && temperatureC === null) {
+        setSuccessMessage(null);
         setErrorMessage('Masukkan suhu valid sebelum memperbarui status perawatan.');
         return;
       }
@@ -188,6 +183,7 @@ export default function InternalTaskDetailScreen() {
       let updatedTemperatureC: number | null = null;
       if (role === 'staff') {
         if (!isGroomingStatus(status) || temperatureC === null) {
+          setSuccessMessage(null);
           setErrorMessage('Status perawatan atau suhu skrining tidak valid.');
           return;
         }
@@ -202,6 +198,7 @@ export default function InternalTaskDetailScreen() {
         };
       } else {
         if (!isDispatchTaskStatus(status)) {
+          setSuccessMessage(null);
           setErrorMessage('Status pengantaran tidak valid.');
           return;
         }
@@ -215,6 +212,7 @@ export default function InternalTaskDetailScreen() {
 
       setIsSubmitting(true);
       setErrorMessage(null);
+      setSuccessMessage(null);
       try {
         const result = await updateTaskStatus(payload);
         if (!isMountedRef.current) {
@@ -225,6 +223,7 @@ export default function InternalTaskDetailScreen() {
           return;
         }
 
+        setPhotoPath(null);
         if (role === 'staff') {
           setTask((current) =>
             current
@@ -243,7 +242,7 @@ export default function InternalTaskDetailScreen() {
           );
         }
 
-        setErrorMessage(
+        setSuccessMessage(
           result.data.status === 'pending'
             ? 'Aksi disimpan dan akan disinkronkan saat koneksi tersedia.'
             : 'Status tugas berhasil diperbarui.'
@@ -262,17 +261,14 @@ export default function InternalTaskDetailScreen() {
     [isSubmitting, photoPath, role, task, temperatureC]
   );
 
-  const handleCaptureAndUpload = useCallback(async (): Promise<void> => {
+  const handleCaptureAndUpload = useCallback(async (localUri: string): Promise<void> => {
     if (!task || isUploadingPhoto) {
       return;
     }
     setIsUploadingPhoto(true);
     setErrorMessage(null);
+    setSuccessMessage(null);
     try {
-      const localUri = await capturePhotoFallback();
-      if (!localUri) {
-        return;
-      }
       const result = await uploadTaskPhoto(task.id, localUri);
       if (!isMountedRef.current) {
         return;
@@ -283,7 +279,7 @@ export default function InternalTaskDetailScreen() {
       }
       setPhotoPath(result.data.path);
       setPhotoSignedUrl(result.data.signedUrl);
-      setErrorMessage('Foto bukti berhasil diunggah.');
+      setSuccessMessage('Foto bukti berhasil diunggah.');
     } catch {
       console.error('[SCR-06.handleCaptureAndUpload]', 'Gagal mengunggah foto tugas.');
       if (isMountedRef.current) {
@@ -296,12 +292,27 @@ export default function InternalTaskDetailScreen() {
     }
   }, [isUploadingPhoto, task]);
 
-  const handleCallCustomer = useCallback((): void => {
-    // TODO: Sambungkan ke telephonyService.callPhone saat service anggota lain tersedia.
-    Alert.alert('Telepon customer', 'Integrasi telephonyService.callPhone belum tergabung.');
-  }, []);
+  const handleCallCustomer = useCallback(async (): Promise<void> => {
+    if (!task) {
+      return;
+    }
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      const result = await callPhone(task.customerPhone);
+      if (!result.ok) {
+        setErrorMessage(result.error.message);
+      }
+    } catch (error) {
+      console.error(
+        '[SCR-06.handleCallCustomer]',
+        error instanceof Error ? error.message : 'Gagal membuka aplikasi telepon.'
+      );
+      setErrorMessage('Aplikasi telepon gagal dibuka. Silakan coba lagi.');
+    }
+  }, [task]);
 
-  if (isAuthLoading || isLoading) {
+  if (isChecking || isLoading) {
     return (
       <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
         <View style={commonStyles.card} accessibilityLabel="Memuat detail tugas">
@@ -328,18 +339,18 @@ export default function InternalTaskDetailScreen() {
         <View style={commonStyles.scrollContent}>
           <View style={commonStyles.card} accessibilityLiveRegion="polite">
             <Text style={commonStyles.title} accessibilityRole="header">
-              {errorMessage?.includes('tidak ditemukan') ? 'Tugas Tidak Ditemukan' : 'Gagal Memuat Tugas'}
+              {errorMessage?.includes('tidak ditemukan')
+                ? 'Tugas Tidak Ditemukan'
+                : 'Gagal Memuat Tugas'}
             </Text>
             <Text style={commonStyles.bodyText}>{errorMessage ?? 'Data tugas tidak tersedia.'}</Text>
-            <Pressable
-              style={commonStyles.outlineButton}
-              accessibilityRole="button"
+            <AppButton
+              label="Coba Lagi"
+              variant="outline"
               accessibilityLabel="Coba muat ulang detail tugas"
-              accessibilityState={{ disabled: isLoading, busy: isLoading }}
-              disabled={isLoading}
-              onPress={() => void loadTask()}>
-              <Text style={commonStyles.outlineButtonText}>Coba Lagi</Text>
-            </Pressable>
+              loading={isLoading}
+              onPress={() => void loadTask()}
+            />
           </View>
         </View>
       </SafeAreaView>
@@ -362,6 +373,11 @@ export default function InternalTaskDetailScreen() {
               {errorMessage}
             </Text>
           ) : null}
+          {successMessage ? (
+            <Text style={commonStyles.secondaryText} accessibilityLiveRegion="polite">
+              {successMessage}
+            </Text>
+          ) : null}
           <View style={commonStyles.card}>
             <Text style={commonStyles.sectionTitle}>{task.catName}</Text>
             <Text style={commonStyles.secondaryText}>
@@ -380,26 +396,19 @@ export default function InternalTaskDetailScreen() {
                 </Text>
               ) : null}
               <Text style={commonStyles.bodyText}>Status: {task.dispatchStatus ?? 'assigned'}</Text>
-              <Pressable
-                style={commonStyles.outlineButton}
-                accessibilityRole="button"
+              <AppButton
+                label="Telepon customer"
+                variant="outline"
                 accessibilityLabel={`Telepon pelanggan ${task.customerName}`}
-                accessibilityState={{ disabled: false, busy: false }}
-                onPress={handleCallCustomer}>
-                <Text style={commonStyles.outlineButtonText}>Telepon customer</Text>
-              </Pressable>
+                onPress={handleCallCustomer}
+              />
               {driverTaskEligible && nextDispatchStatus ? (
-                <Pressable
-                  style={commonStyles.primaryButton}
-                  accessibilityRole="button"
+                <AppButton
+                  label={`Lanjutkan: ${nextDispatchStatus}`}
                   accessibilityLabel={`Ubah status pengiriman ke ${nextDispatchStatus}`}
-                  accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }}
-                  disabled={isSubmitting}
-                  onPress={() => void handleUpdateStatus(nextDispatchStatus)}>
-                  <Text style={commonStyles.primaryButtonText}>
-                    {isSubmitting ? 'Menyimpan...' : `Lanjutkan: ${nextDispatchStatus}`}
-                  </Text>
-                </Pressable>
+                  loading={isSubmitting}
+                  onPress={() => void handleUpdateStatus(nextDispatchStatus)}
+                />
               ) : (
                 <Text style={commonStyles.secondaryText}>
                   Tugas ini tidak memiliki aksi pengantaran untuk driver.
@@ -411,11 +420,9 @@ export default function InternalTaskDetailScreen() {
               <Text style={commonStyles.sectionTitle}>Perawatan & Skrining Klinis</Text>
               <Text style={commonStyles.bodyText}>Status grooming: {task.groomingStatus}</Text>
               <Text style={commonStyles.secondaryText}>Temperamen: {task.temperament}</Text>
-              <TextInput
-                style={commonStyles.outlineButton}
-                accessibilityRole="text"
+              <AppTextInput
+                label="Suhu tubuh kucing (°C)"
                 accessibilityLabel="Suhu tubuh kucing dalam derajat Celsius"
-                accessibilityState={{ disabled: isSubmitting }}
                 editable={!isSubmitting}
                 keyboardType="decimal-pad"
                 value={temperatureInput}
@@ -429,17 +436,12 @@ export default function InternalTaskDetailScreen() {
                 </Text>
               ) : null}
               {nextGroomingStatus ? (
-                <Pressable
-                  style={commonStyles.primaryButton}
-                  accessibilityRole="button"
+                <AppButton
+                  label={`Lanjutkan: ${nextGroomingStatus}`}
                   accessibilityLabel={`Ubah status perawatan ke ${nextGroomingStatus}`}
-                  accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }}
-                  disabled={isSubmitting}
-                  onPress={() => void handleUpdateStatus(nextGroomingStatus)}>
-                  <Text style={commonStyles.primaryButtonText}>
-                    {isSubmitting ? 'Menyimpan...' : `Lanjutkan: ${nextGroomingStatus}`}
-                  </Text>
-                </Pressable>
+                  loading={isSubmitting}
+                  onPress={() => void handleUpdateStatus(nextGroomingStatus)}
+                />
               ) : (
                 <Text style={commonStyles.secondaryText}>Tahap perawatan telah selesai.</Text>
               )}
@@ -451,22 +453,22 @@ export default function InternalTaskDetailScreen() {
               <Text style={commonStyles.sectionTitle}>
                 {role === 'driver' ? 'Foto Serah-Terima' : 'Foto Kondisi Awal'}
               </Text>
-              <Pressable
-                style={commonStyles.outlineButton}
-                accessibilityRole="button"
+              <AppButton
+                label="Ambil Foto Bukti"
+                variant="outline"
                 accessibilityLabel="Buka kamera untuk mengambil foto bukti"
-                accessibilityState={{ disabled: isUploadingPhoto, busy: isUploadingPhoto }}
-                disabled={isUploadingPhoto}
-                onPress={() => void handleCaptureAndUpload()}>
-                <Text style={commonStyles.outlineButtonText}>
-                  {isUploadingPhoto ? 'Mengunggah foto...' : 'Ambil Foto Bukti'}
-                </Text>
-              </Pressable>
+                loading={isUploadingPhoto}
+                onPress={() => {
+                  setErrorMessage(null);
+                  setSuccessMessage(null);
+                  setIsCameraVisible(true);
+                }}
+              />
               {photoSignedUrl ? (
                 <Image
                   source={{ uri: photoSignedUrl }}
                   accessibilityLabel="Pratinjau foto bukti tugas"
-                  style={{ width: '100%', height: 220 }}
+                  style={internalStyles.photoPreview}
                   resizeMode="contain"
                 />
               ) : null}
@@ -474,6 +476,11 @@ export default function InternalTaskDetailScreen() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      <CameraCaptureModal
+        visible={isCameraVisible}
+        onClose={() => setIsCameraVisible(false)}
+        onCapture={handleCaptureAndUpload}
+      />
     </SafeAreaView>
   );
 }
