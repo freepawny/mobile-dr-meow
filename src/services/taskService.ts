@@ -3,7 +3,9 @@
  * @layer Services
  */
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { apiGet, apiPatch, apiPost } from '@/services/apiClient';
+import { supabase, isSupabaseConfigured } from '@/services/supabaseClient';
 import { API_CONFIG, SUPABASE_BUCKETS } from '@/constants/config';
 import { getSession } from '@/services/secureStorage';
 import { enqueue } from '@/services/offlineQueue';
@@ -244,14 +246,7 @@ async function getAuthenticatedClient(): Promise<ApiResponse<AuthenticatedClient
       };
     }
 
-    const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-    const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-    if (
-      !supabaseUrl ||
-      !supabaseAnonKey ||
-      supabaseUrl.includes('your-project-id') ||
-      supabaseAnonKey.includes('your-supabase-anon-key')
-    ) {
+    if (!isSupabaseConfigured()) {
       return {
         ok: false,
         error: {
@@ -262,22 +257,11 @@ async function getAuthenticatedClient(): Promise<ApiResponse<AuthenticatedClient
       };
     }
 
-    const client = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-        persistSession: false,
-      },
-      global: {
-        fetch: fetchWithTimeout,
-        headers: { Authorization: `Bearer ${session.accessToken}` },
-      },
-    });
-
     return {
       ok: true,
-      data: { client, userId: session.userId, role: session.role },
+      data: { client: supabase, userId: session.userId, role: session.role },
     };
+
   } catch (error) {
     const mapped = mapServiceError(error);
     console.error('[taskService.getAuthenticatedClient]', mapped.code);
@@ -367,6 +351,47 @@ function parseTask(raw: unknown): InternalTaskDTO | null {
   }
 
   return task;
+}
+
+/**
+ * Memvalidasi dan mengonversi seluruh baris tugas dari respons PostgREST.
+ * @param raw Respons mentah dari API.
+ * @returns Daftar DTO tugas atau null bila ada data yang tidak sesuai kontrak.
+ */
+function parseTaskList(raw: unknown): InternalTaskDTO[] | null {
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+
+  const tasks: InternalTaskDTO[] = [];
+  for (const row of raw) {
+    const task = parseTask(row);
+    if (!task) {
+      return null;
+    }
+    tasks.push(task);
+  }
+  return tasks;
+}
+
+/**
+ * Memvalidasi daftar ID booking yang dikembalikan oleh PATCH.
+ * @param raw Respons mentah dari PostgREST.
+ * @returns Daftar ID atau null bila bentuk respons tidak valid.
+ */
+function parseBookingIds(raw: unknown): { id: string }[] | null {
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+
+  const bookingIds: { id: string }[] = [];
+  for (const row of raw) {
+    if (!isRecord(row) || typeof row.id !== 'string') {
+      return null;
+    }
+    bookingIds.push({ id: row.id });
+  }
+  return bookingIds;
 }
 
 /**
@@ -500,49 +525,10 @@ export async function fetchBranchTasks(): Promise<ApiResponse<InternalTaskDTO[]>
       return authenticated;
     }
 
-    const { data, error } = await authenticated.data.client
-      .from('bookings')
-      .select(
-        'id, booking_code, branch_id, cat_name, service_method, grooming_status, dispatch_status, booking_date, time_slot, customer_name, customer_phone, weight_category, temperament, pickup_lat, pickup_lng'
-      )
-      .order('booking_date', { ascending: true })
-      .order('time_slot', { ascending: true });
-
-    if (error) {
-      const mapped = mapServiceError(error);
-      console.warn('[taskService.fetchBranchTasks]', mapped.code);
-      return { ok: false, error: mapped };
-    }
-
-    const rows: unknown = data;
-    if (!Array.isArray(rows)) {
-      return {
-        ok: false,
-        error: {
-          code: 'INVALID_PAYLOAD',
-          message: 'Format daftar tugas dari server tidak valid.',
-          retryable: false,
-        },
-      };
-    }
-
-    const tasks: InternalTaskDTO[] = [];
-    for (const row of rows) {
-      const task = parseTask(row);
-      if (!task) {
-        return {
-          ok: false,
-          error: {
-            code: 'INVALID_PAYLOAD',
-            message: 'Format salah satu tugas dari server tidak valid.',
-            retryable: false,
-          },
-        };
-      }
-      tasks.push(task);
-    }
-
-    return { ok: true, data: tasks };
+    return apiGet<InternalTaskDTO[]>(
+      '/rest/v1/bookings?select=id,booking_code,branch_id,cat_name,service_method,grooming_status,dispatch_status,booking_date,time_slot,customer_name,customer_phone,weight_category,temperament,pickup_lat,pickup_lng&order=booking_date.asc,time_slot.asc',
+      { requiresAuth: true, parse: parseTaskList }
+    );
   } catch (error) {
     const mapped = mapServiceError(error);
     console.error('[taskService.fetchBranchTasks]', mapped.code);
@@ -585,15 +571,18 @@ async function persistTaskUpdate(
     };
 
     if (Object.keys(bookingUpdate).length > 0) {
-      const { data: updatedBooking, error: bookingError } = await authenticated.data.client
-        .from('bookings')
-        .update(bookingUpdate)
-        .eq('id', taskPayload.bookingId)
-        .select('id')
-        .maybeSingle();
+      const bookingResult = await apiPatch<{ id: string }[]>(
+        `/rest/v1/bookings?id=eq.${encodeURIComponent(taskPayload.bookingId)}&select=id`,
+        bookingUpdate,
+        {
+          requiresAuth: true,
+          headers: { Prefer: 'return=representation' },
+          parse: parseBookingIds,
+        }
+      );
 
-      if (bookingError) {
-        const mapped = mapServiceError(bookingError);
+      if (!bookingResult.ok) {
+        const mapped = bookingResult.error;
         if (shouldQueueUpdate(mapped)) {
           return queueOnFailure
             ? queueFailedUpdate(taskPayload, localPhotoUri)
@@ -603,7 +592,7 @@ async function persistTaskUpdate(
         return { ok: false, error: mapped };
       }
 
-      if (!updatedBooking) {
+      if (bookingResult.data.length === 0) {
         return {
           ok: false,
           error: {
@@ -629,12 +618,14 @@ async function persistTaskUpdate(
       ...(taskPayload.photoPath === undefined ? {} : { photo_path: taskPayload.photoPath }),
       ...(taskPayload.notes === undefined ? {} : { notes: taskPayload.notes }),
     };
-    const { error: historyError } = await authenticated.data.client
-      .from('task_updates')
-      .insert(historyRecord);
+    const historyResult = await apiPost<unknown>(
+      '/rest/v1/task_updates',
+      historyRecord,
+      { requiresAuth: true }
+    );
 
-    if (historyError) {
-      const mapped = mapServiceError(historyError);
+    if (!historyResult.ok) {
+      const mapped = historyResult.error;
       if (shouldQueueUpdate(mapped)) {
         return queueOnFailure
           ? queueFailedUpdate(taskPayload, localPhotoUri)
