@@ -1,67 +1,108 @@
 /**
- * @file Layanan telephony sementara (stub fungsional) untuk tombol telepon dan WhatsApp.
+ * @file Membuka dialer dan WhatsApp melalui deep link yang tersedia di perangkat.
  * @layer Services
- *
- * TEMPORARY: File ini adalah stub kontrak agar branch customer dapat diuji mandiri.
- * Implementasi final (cek canOpenURL, penanganan emulator, dan pesan galat) akan
- * menggantikan isi file ini pada sub-sprint hardware native.
  */
 
-import { Alert, Linking } from 'react-native';
+import * as Linking from 'expo-linking';
 import { normalizePhoneTo62 } from '@/utils/businessLogic';
+import type { ApiResponse } from '@/types';
 
 /**
- * Membuka URL eksternal setelah memastikan perangkat mendukung skemanya.
- * @param url URL tujuan (tel: atau https://wa.me/).
- * @param unavailableMessage Pesan yang ditampilkan bila aplikasi tujuan tidak tersedia.
- * @returns True jika URL berhasil dibuka.
+ * Membuka aplikasi telepon untuk menghubungi nomor yang telah dinormalisasi.
+ * @param phone Nomor telepon cabang atau pelanggan dalam format lokal/internasional.
+ * @returns Hasil pembukaan dialer atau error yang aman ditampilkan oleh UI.
  */
-async function openExternalUrl(url: string, unavailableMessage: string): Promise<boolean> {
+export async function callPhone(phone: string): Promise<ApiResponse<void>> {
+  const normalizedPhone = normalizePhoneTo62(phone);
+  if (normalizedPhone.length <= 2) {
+    return {
+      ok: false,
+      error: {
+        code: 'INVALID_PHONE',
+        message: 'Nomor telepon tidak valid.',
+        retryable: false,
+      },
+    };
+  }
+
   try {
-    const supported = await Linking.canOpenURL(url);
-    if (!supported) {
-      Alert.alert('Tidak Tersedia', unavailableMessage);
-      return false;
+    const url = `tel:${normalizedPhone}`;
+    if (!(await Linking.canOpenURL(url))) {
+      return {
+        ok: false,
+        error: {
+          code: 'DIALER_UNAVAILABLE',
+          message: 'Aplikasi telepon tidak tersedia di perangkat ini.',
+          retryable: false,
+        },
+      };
     }
     await Linking.openURL(url);
-    return true;
+    return { ok: true, data: undefined };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Gagal membuka tautan';
-    console.error('[telephonyService.openExternalUrl]', message);
-    Alert.alert('Gagal Membuka', unavailableMessage);
-    return false;
+    console.error(
+      '[telephonyService.callPhone]',
+      error instanceof Error ? error.message : 'Dialer tidak dapat dibuka.'
+    );
+    return {
+      ok: false,
+      error: {
+        code: 'DIALER_OPEN_FAILED',
+        message: 'Aplikasi telepon tidak dapat dibuka. Silakan coba lagi.',
+        retryable: false,
+      },
+    };
   }
 }
 
 /**
- * Membuka aplikasi dialer untuk menghubungi nomor cabang.
- * @param phone Nomor telepon cabang (lokal atau format 62).
- * @returns True jika dialer berhasil dibuka.
+ * Membuka tautan WhatsApp dengan nomor dan teks yang sudah diamankan untuk URL.
+ * @param phone Nomor telepon tujuan dalam format lokal/internasional.
+ * @param text Pesan WhatsApp yang akan dikirim pengguna.
+ * @returns Hasil pembukaan tautan WhatsApp atau error yang aman ditampilkan oleh UI.
  */
-export async function callPhone(phone: string): Promise<boolean> {
-  const normalized = normalizePhoneTo62(phone);
-  if (normalized.length === 0) {
-    Alert.alert('Nomor Tidak Valid', 'Nomor telepon cabang tidak tersedia.');
-    return false;
+export async function openWhatsApp(
+  phone: string,
+  text: string
+): Promise<ApiResponse<void>> {
+  const normalizedPhone = normalizePhoneTo62(phone);
+  if (normalizedPhone.length <= 2) {
+    return {
+      ok: false,
+      error: {
+        code: 'INVALID_PHONE',
+        message: 'Nomor WhatsApp tidak valid.',
+        retryable: false,
+      },
+    };
   }
-  return openExternalUrl(
-    `tel:${normalized}`,
-    'Aplikasi telepon tidak tersedia pada perangkat ini.'
-  );
-}
 
-/**
- * Membuka percakapan WhatsApp dengan pesan yang sudah terisi.
- * @param phone Nomor telepon tujuan (lokal atau format 62).
- * @param text Pesan awal yang akan dikirim.
- * @returns True jika aplikasi WhatsApp berhasil dibuka.
- */
-export async function openWhatsApp(phone: string, text: string): Promise<boolean> {
-  const normalized = normalizePhoneTo62(phone);
-  if (normalized.length === 0) {
-    Alert.alert('Nomor Tidak Valid', 'Nomor WhatsApp cabang tidak tersedia.');
-    return false;
+  try {
+    const url = `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(text)}`;
+    if (!(await Linking.canOpenURL(url))) {
+      return {
+        ok: false,
+        error: {
+          code: 'WHATSAPP_UNAVAILABLE',
+          message: 'WhatsApp atau browser untuk membuka tautannya tidak tersedia.',
+          retryable: false,
+        },
+      };
+    }
+    await Linking.openURL(url);
+    return { ok: true, data: undefined };
+  } catch (error) {
+    console.error(
+      '[telephonyService.openWhatsApp]',
+      error instanceof Error ? error.message : 'Tautan WhatsApp tidak dapat dibuka.'
+    );
+    return {
+      ok: false,
+      error: {
+        code: 'WHATSAPP_OPEN_FAILED',
+        message: 'WhatsApp tidak dapat dibuka. Silakan coba lagi.',
+        retryable: false,
+      },
+    };
   }
-  const url = `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
-  return openExternalUrl(url, 'WhatsApp tidak terpasang atau tidak dapat dibuka.');
 }
