@@ -1,0 +1,18 @@
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
+jest.mock('expo-secure-store', () => {
+  const store = new Map<string, string>();
+  return {
+    getItemAsync: jest.fn(async (key: string): Promise<string | null> => {
+      return store.get(key) ?? null;
+    }),
+    setItemAsync: jest.fn(async (key: string, value: string): Promise<void> => {
+      store.set(key, value);
+    }),
+    deleteItemAsync: jest.fn(async (key: string): Promise<void> => {
+      store.delete(key);
+    }),
+  };
+});

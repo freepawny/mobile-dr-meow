@@ -10,7 +10,7 @@ Folder ini mengelola alur sprint dinamis tim **4 anggota** berdasarkan peta gene
 | :--- | :--- | :--- | :--- | :--- |
 | **Tahap 1–2** | `[x]` Blueprint Selesai | *(Terkunci di blueprint non-UI)* | — | Problem discovery, cakupan layar MVP (`docs/specs/`), SRS, aksesibilitas RN, & standarisasi teknis. |
 | **Tahap 3** | `[x]` **Selesai** | [`sprint-tahap-3.md`](./sprint-tahap-3.md) | [`pembagian-tahap-3.md`](./pembagian-tahap-3.md) | Implementasi React Native/Expo, REST API + JWT, Async/Offline/Retry, LBS, Sensor/Kamera, Telephony, Notifikasi, & Lifecycle. |
-| **Tahap 4** | `[ ]` Belum Tersedia | `sprint-tahap-4.md` *(menyusul)* | `pembagian-tahap-4.md` *(menyusul)* | Testing (Unit/API/UI/Async/Security/Accessibility) & Profiling (CPU, Memori, Baterai, FPS, Leak, ANR). |
+| **Tahap 4** | `[ ]` **AKTIF (Siap Dikerjakan)** | [`sprint-tahap-4.md`](./sprint-tahap-4.md) | [`pembagian-tahap-4.md`](./pembagian-tahap-4.md) | Testing (Unit/API/UI/Async/Security/Accessibility) & Profiling (CPU, Memori, Baterai, FPS, Leak, ANR). |
 | **Tahap 5** | `[ ]` Belum Tersedia | `sprint-tahap-5.md` *(menyusul)* | `pembagian-tahap-5.md` *(menyusul)* | Finalisasi APK/release, optimasi, video demo, poster/dokumentasi, & refleksi publikasi. |
 
 ---
@@ -26,6 +26,6 @@ Folder ini mengelola alur sprint dinamis tim **4 anggota** berdasarkan peta gene
 ## Instruksi Wajib untuk AI Agent
 
 1. **Identifikasi Tahapan Aktif:** Selalu baca tabel **Status & Checklist Tahapan** di atas untuk melihat tahapan mana yang berstatus **AKTIF (`[ ]`)**.
-2. **Baca Pasangan Sprint Aktif:** Saat ini tahapan aktif adalah **`docs/sprint/sprint-tahap-3.md`** dan **`docs/sprint/pembagian-tahap-3.md`**.
+2. **Baca Pasangan Sprint Aktif:** Saat ini tahapan aktif adalah **`docs/sprint/sprint-tahap-4.md`** dan **`docs/sprint/pembagian-tahap-4.md`**.
 3. **Tanyakan Peran Anggota Sebelum Coding:** Sebelum menulis kode fitur, **tanyakan kepada user** sedang mengerjakan peran anggota yang mana sesuai daftar pada file `pembagian-tahap-<N>.md` yang sedang aktif, agar hanya menyentuh file yang menjadi kepemilikan eksklusifnya.
 4. **Update Status:** Setelah seluruh checklist tahapan selesai diverifikasi (`npx tsc --noEmit`, `npm run lint`, dan skenario uji), ubah status tahapan pada tabel di atas menjadi `[x] Selesai` lalu buat pasangan file sprint tahapan berikutnya.
