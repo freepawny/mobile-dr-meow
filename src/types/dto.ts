@@ -3,8 +3,17 @@
  * @layer Types
  */
 
-/** Identitas cabang operasional DR. MEOWW di Kota Malang. */
+/** Identitas lokasi cabang operasional DR. MEOWW di Kota Malang. */
 export type BranchId = 'sukun' | 'pakis';
+
+/** Identitas titik lokasi uji untuk mode simulasi kalkulator ongkir LBS di emulator. */
+export type LbsSimulationPointId =
+  | 'gps'
+  | 'pusat_malang'
+  | 'zona_1'
+  | 'zona_2'
+  | 'zona_3'
+  | 'zona_4';
 
 /** Peran akun internal operasional yang diizinkan mengakses portal staf/kurir. */
 export type InternalRole = 'driver' | 'staff';
@@ -78,6 +87,8 @@ export interface InternalTaskDTO extends BookingResponseDTO {
   weightCategory: WeightCategory;
   temperament: CatTemperament;
   pickupCoordinates?: GeoLocation;
+  photoPath?: string;
+  notes?: string;
 }
 
 /** Payload pembaruan status tugas, skrining klinis, dan foto bukti. */

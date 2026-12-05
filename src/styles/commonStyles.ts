@@ -76,4 +76,109 @@ export const commonStyles = StyleSheet.create({
     color: COLORS.primary,
     textAlign: 'center',
   },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flexContainer: {
+    flex: 1,
+  },
+  buttonContentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+  },
+  dangerButton: {
+    minHeight: TOUCH_TARGET.MIN_SIZE,
+    minWidth: TOUCH_TARGET.MIN_SIZE,
+    backgroundColor: COLORS.status.dangerText,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.base,
+    paddingVertical: SPACING.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabledControl: {
+    opacity: 0.6,
+  },
+  inputContainer: {
+    gap: SPACING.xs,
+  },
+  inputLabel: {
+    fontSize: TYPOGRAPHY.sm,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  textInput: {
+    minHeight: TOUCH_TARGET.MIN_SIZE,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    fontSize: TYPOGRAPHY.base,
+    color: COLORS.textPrimary,
+  },
+  multilineInput: {
+    minHeight: TOUCH_TARGET.MIN_SIZE * 2,
+    textAlignVertical: 'top',
+  },
+  textInputError: {
+    borderWidth: 1.5,
+    borderColor: COLORS.status.dangerText,
+  },
+  textInputDisabled: {
+    opacity: 0.65,
+    backgroundColor: COLORS.background,
+  },
+  helperText: {
+    fontSize: TYPOGRAPHY.sm,
+    color: COLORS.textSecondary,
+  },
+  errorAlertBox: {
+    backgroundColor: COLORS.status.dangerSurface,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+  },
+  errorAlertText: {
+    fontSize: TYPOGRAPHY.sm,
+    fontWeight: '500',
+    color: COLORS.status.dangerText,
+  },
+  cameraModalContainer: {
+    flex: 1,
+    padding: SPACING.base,
+    gap: SPACING.md,
+    backgroundColor: COLORS.background,
+  },
+  cameraModalHeader: {
+    minHeight: TOUCH_TARGET.PRIMARY_CTA_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
+  cameraPreviewBox: {
+    flex: 1,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  cameraView: {
+    flex: 1,
+  },
+  cameraMessageBox: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.base,
+    gap: SPACING.md,
+  },
+  cameraControls: {
+    gap: SPACING.sm,
+  },
 });

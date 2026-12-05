@@ -35,3 +35,17 @@ export const NOTIFICATION_CONFIG = {
   CHANNEL_ID: 'booking-updates',
   CHANNEL_NAME: 'Pembaruan Status Grooming',
 } as const;
+
+/** Parameter pembacaan sensor gerak (Accelerometer) untuk indikator kestabilan kamera. */
+export const SENSOR_CONFIG = {
+  UPDATE_INTERVAL_MS: 200,
+  STABILITY_TOLERANCE_G: 0.1,
+} as const;
+
+/** Konfigurasi unggah foto bukti dan URI gambar PNG valid untuk simulasi kamera di emulator. */
+export const CAMERA_CONFIG = {
+  SIGNED_URL_EXPIRY_SECONDS: 3600,
+  GUEST_SIGNED_URL_EXPIRY_SECONDS: 604800,
+  MOCK_PHOTO_DATA_URI:
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPj/HwADBwIAMCbHYQAAAABJRU5ErkJggg==',
+} as const;

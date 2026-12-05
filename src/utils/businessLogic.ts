@@ -23,6 +23,16 @@ function toRadians(deg: number): number {
  * @returns True jika tanggal jatuh pada hari Jumat.
  */
 export function isFridayBlocked(dateIso: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateIso.trim());
+  if (match) {
+    const utcDate = new Date(
+      Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    );
+    return (
+      !Number.isNaN(utcDate.getTime()) &&
+      utcDate.getUTCDay() === DELIVERY_FEE_RULES.FRIDAY_DAY_INDEX
+    );
+  }
   const parsed = new Date(dateIso);
   if (Number.isNaN(parsed.getTime())) {
     return false;

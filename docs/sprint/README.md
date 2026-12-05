@@ -9,7 +9,7 @@ Folder ini mengelola alur sprint dinamis tim **4 anggota** berdasarkan peta gene
 | Tahapan | Status | File Sprint Utama | File Pembagian Tugas | Konteks Singkat |
 | :--- | :--- | :--- | :--- | :--- |
 | **Tahap 1–2** | `[x]` Blueprint Selesai | *(Terkunci di blueprint non-UI)* | — | Problem discovery, cakupan layar MVP (`docs/specs/`), SRS, aksesibilitas RN, & standarisasi teknis. |
-| **Tahap 3** | `[ ]` **AKTIF (Siap Dikerjakan)** | [`sprint-tahap-3.md`](./sprint-tahap-3.md) | [`pembagian-tahap-3.md`](./pembagian-tahap-3.md) | Implementasi React Native/Expo, REST API + JWT, Async/Offline/Retry, LBS, Sensor/Kamera, Telephony, Notifikasi, & Lifecycle. |
+| **Tahap 3** | `[x]` **Selesai** | [`sprint-tahap-3.md`](./sprint-tahap-3.md) | [`pembagian-tahap-3.md`](./pembagian-tahap-3.md) | Implementasi React Native/Expo, REST API + JWT, Async/Offline/Retry, LBS, Sensor/Kamera, Telephony, Notifikasi, & Lifecycle. |
 | **Tahap 4** | `[ ]` Belum Tersedia | `sprint-tahap-4.md` *(menyusul)* | `pembagian-tahap-4.md` *(menyusul)* | Testing (Unit/API/UI/Async/Security/Accessibility) & Profiling (CPU, Memori, Baterai, FPS, Leak, ANR). |
 | **Tahap 5** | `[ ]` Belum Tersedia | `sprint-tahap-5.md` *(menyusul)* | `pembagian-tahap-5.md` *(menyusul)* | Finalisasi APK/release, optimasi, video demo, poster/dokumentasi, & refleksi publikasi. |
 
