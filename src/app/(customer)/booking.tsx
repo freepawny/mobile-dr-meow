@@ -72,6 +72,8 @@ export default function CustomerBookingScreen() {
               onPackageChange={form.setPackageId}
               temperament={form.temperament}
               onTemperamentChange={form.setTemperament}
+              simulationId={form.simulationId}
+              onSimulationChange={form.setSimulationId}
               distanceKm={form.distanceKm}
               deliveryFee={form.deliveryFee}
               disabled={form.isSubmitting}

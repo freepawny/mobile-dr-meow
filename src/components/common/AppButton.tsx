@@ -3,8 +3,8 @@
  * @layer Components
  */
 
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADIUS, SPACING, TOUCH_TARGET } from '@/constants/theme';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { COLORS } from '@/constants/theme';
 import { commonStyles } from '@/styles/commonStyles';
 
 /** Varian tampilan tombol yang didukung secara konsisten di seluruh aplikasi. */
@@ -43,7 +43,7 @@ export function AppButton({
     variant === 'primary'
       ? commonStyles.primaryButton
       : variant === 'danger'
-        ? styles.dangerButton
+        ? commonStyles.dangerButton
         : commonStyles.outlineButton;
 
   const labelStyle =
@@ -54,17 +54,15 @@ export function AppButton({
   return (
     <Pressable
       testID={testID}
-      style={[containerStyle, isDisabled ? styles.disabled : null]}
+      style={[containerStyle, isDisabled ? commonStyles.disabledControl : null]}
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}>
-      <View style={styles.contentRow}>
-        {loading ? (
-          <ActivityIndicator size="small" color={indicatorColor} />
-        ) : null}
+      <View style={commonStyles.buttonContentRow}>
+        {loading ? <ActivityIndicator size="small" color={indicatorColor} /> : null}
         <Text style={labelStyle} allowFontScaling>
           {loading ? `Memproses: ${label}` : label}
         </Text>
@@ -72,25 +70,3 @@ export function AppButton({
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  contentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.sm,
-  },
-  dangerButton: {
-    minHeight: TOUCH_TARGET.MIN_SIZE,
-    minWidth: TOUCH_TARGET.MIN_SIZE,
-    backgroundColor: COLORS.status.dangerText,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.base,
-    paddingVertical: SPACING.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-});

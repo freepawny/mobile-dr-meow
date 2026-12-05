@@ -3,8 +3,9 @@
  * @layer Components
  */
 
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { COLORS, RADIUS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '@/constants/theme';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { COLORS } from '@/constants/theme';
+import { commonStyles } from '@/styles/commonStyles';
 
 /** Properti input untuk komponen AppTextInput. */
 export interface AppTextInputProps {
@@ -57,17 +58,17 @@ export function AppTextInput({
   const fullLabel = required ? `${label} (Wajib)` : label;
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label} allowFontScaling>
+    <View style={commonStyles.inputContainer}>
+      <Text style={commonStyles.inputLabel} allowFontScaling>
         {fullLabel}
       </Text>
       <TextInput
         testID={testID}
         style={[
-          styles.input,
-          multiline ? styles.multilineInput : null,
-          hasError ? styles.inputError : null,
-          !editable ? styles.inputDisabled : null,
+          commonStyles.textInput,
+          multiline ? commonStyles.multilineInput : null,
+          hasError ? commonStyles.textInputError : null,
+          !editable ? commonStyles.textInputDisabled : null,
         ]}
         value={value}
         onChangeText={onChangeText}
@@ -88,67 +89,18 @@ export function AppTextInput({
       />
       {hasError ? (
         <View
-          style={styles.errorBox}
+          style={commonStyles.errorAlertBox}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite">
-          <Text style={styles.errorText} allowFontScaling>
+          <Text style={commonStyles.errorAlertText} allowFontScaling>
             Perhatian: {errorMessage}
           </Text>
         </View>
       ) : helperText ? (
-        <Text style={styles.helperText} allowFontScaling>
+        <Text style={commonStyles.helperText} allowFontScaling>
           {helperText}
         </Text>
       ) : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    gap: SPACING.xs,
-  },
-  label: {
-    fontSize: TYPOGRAPHY.sm,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-  },
-  input: {
-    minHeight: TOUCH_TARGET.MIN_SIZE,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    fontSize: TYPOGRAPHY.base,
-    color: COLORS.textPrimary,
-  },
-  multilineInput: {
-    minHeight: TOUCH_TARGET.MIN_SIZE * 2,
-    textAlignVertical: 'top',
-  },
-  inputError: {
-    borderWidth: 1.5,
-    borderColor: COLORS.status.dangerText,
-  },
-  inputDisabled: {
-    opacity: 0.65,
-    backgroundColor: COLORS.background,
-  },
-  helperText: {
-    fontSize: TYPOGRAPHY.sm,
-    color: COLORS.textSecondary,
-  },
-  errorBox: {
-    backgroundColor: COLORS.status.dangerSurface,
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-  },
-  errorText: {
-    fontSize: TYPOGRAPHY.sm,
-    fontWeight: '500',
-    color: COLORS.status.dangerText,
-  },
-});

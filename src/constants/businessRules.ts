@@ -3,7 +3,13 @@
  * @layer Constants
  */
 
-import type { BranchId, GeoLocation, GroomingPackageId, WeightCategory } from '@/types';
+import type {
+  BranchId,
+  GeoLocation,
+  GroomingPackageId,
+  LbsSimulationPointId,
+  WeightCategory,
+} from '@/types';
 
 /** Informasi operasional dua cabang DR. MEOWW di Kota Malang. */
 export const BRANCHES: Record<
@@ -73,3 +79,36 @@ export const DELIVERY_FEE_RULES = {
   EXTRA_PER_KM: 2500,
   FRIDAY_DAY_INDEX: 5,
 } as const;
+
+/** Titik koordinat simulasi di Kota Malang untuk menguji seluruh zona tarif ongkir di emulator. */
+export const LBS_SIMULATION_POINTS: Record<
+  LbsSimulationPointId,
+  { id: LbsSimulationPointId; label: string; coordinates: GeoLocation | null }
+> = {
+  gps: { id: 'gps', label: 'GPS Perangkat', coordinates: null },
+  pusat_malang: {
+    id: 'pusat_malang',
+    label: 'Simulasi Alun-Alun Malang',
+    coordinates: DEFAULT_FALLBACK_COORDS,
+  },
+  zona_1: {
+    id: 'zona_1',
+    label: 'Simulasi Zona 1 (<=4 km Sukun)',
+    coordinates: { latitude: -7.982, longitude: 112.621 },
+  },
+  zona_2: {
+    id: 'zona_2',
+    label: 'Simulasi Zona 2 (~4.6 km Sukun)',
+    coordinates: { latitude: -7.955, longitude: 112.63 },
+  },
+  zona_3: {
+    id: 'zona_3',
+    label: 'Simulasi Zona 3 (~6.2 km Sukun)',
+    coordinates: { latitude: -7.94, longitude: 112.632 },
+  },
+  zona_4: {
+    id: 'zona_4',
+    label: 'Simulasi Zona 4 (>7 km / ~9.5 km)',
+    coordinates: { latitude: -7.91, longitude: 112.64 },
+  },
+};

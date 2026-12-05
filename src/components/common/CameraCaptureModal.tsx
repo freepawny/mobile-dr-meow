@@ -3,19 +3,12 @@
  * @layer Components
  */
 
-import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  AppState,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { API_CONFIG } from '@/constants/config';
-import { COLORS, SPACING } from '@/constants/theme';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Modal, Pressable, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { API_CONFIG, CAMERA_CONFIG } from '@/constants/config';
+import { COLORS } from '@/constants/theme';
 import { useDeviceStability } from '@/hooks/useDeviceStability';
 import { commonStyles } from '@/styles/commonStyles';
 
@@ -56,14 +49,17 @@ export function CameraCaptureModal({
     return () => subscription.remove();
   }, []);
 
-  useEffect(() => {
-    if (visible) {
-      setCameraError(null);
-      setErrorMessage(null);
-      setIsCameraReady(false);
-      setIsCapturing(false);
-    }
-  }, [visible]);
+  const resetModalState = () => {
+    setCameraError(null);
+    setErrorMessage(null);
+    setIsCameraReady(false);
+    setIsCapturing(false);
+  };
+
+  const handleClose = () => {
+    resetModalState();
+    onClose();
+  };
 
   const capturePhoto = async () => {
     if (!cameraRef.current || !isCameraReady || !stability.isStable || isCapturing) {
@@ -83,7 +79,7 @@ export function CameraCaptureModal({
         throw new Error('Kamera tidak menghasilkan URI foto.');
       }
       await onCapture(photo.uri);
-      onClose();
+      handleClose();
     } catch (error) {
       console.error(
         '[CameraCaptureModal.capturePhoto]',
@@ -112,8 +108,8 @@ export function CameraCaptureModal({
     setIsCapturing(true);
     setErrorMessage(null);
     try {
-      await onCapture(`mock://dr-meoww/capture-${Date.now()}.jpg`);
-      onClose();
+      await onCapture(CAMERA_CONFIG.MOCK_PHOTO_DATA_URI);
+      handleClose();
     } catch (error) {
       console.error(
         '[CameraCaptureModal.selectMockPhoto]',
@@ -142,37 +138,41 @@ export function CameraCaptureModal({
       visible={visible}
       animationType="slide"
       presentationStyle="fullScreen"
-      onRequestClose={onClose}>
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={commonStyles.sectionTitle}>Ambil Foto Bukti</Text>
+      onRequestClose={handleClose}>
+      <SafeAreaView style={commonStyles.cameraModalContainer}>
+        <View style={commonStyles.cameraModalHeader}>
+          <Text style={commonStyles.sectionTitle} accessibilityRole="header" allowFontScaling>
+            Ambil Foto Bukti
+          </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Tutup kamera"
             accessibilityState={{ disabled: isCapturing }}
             disabled={isCapturing}
-            onPress={onClose}
+            onPress={handleClose}
             style={commonStyles.outlineButton}>
-            <Text style={commonStyles.outlineButtonText}>Tutup</Text>
+            <Text style={commonStyles.outlineButtonText} allowFontScaling>
+              Tutup
+            </Text>
           </Pressable>
         </View>
 
-        <View style={styles.preview}>
+        <View style={commonStyles.cameraPreviewBox}>
           {canShowCamera ? (
             <CameraView
               ref={cameraRef}
-              style={styles.camera}
+              style={commonStyles.cameraView}
               facing="back"
               onCameraReady={() => setIsCameraReady(true)}
               onMountError={handleCameraMountError}
             />
           ) : permission === null ? (
-            <View style={styles.messageBox}>
-              <ActivityIndicator accessibilityLabel="Memuat izin kamera" />
+            <View style={commonStyles.cameraMessageBox}>
+              <ActivityIndicator accessibilityLabel="Memuat izin kamera" color={COLORS.primary} />
             </View>
           ) : !permission.granted && cameraError === null ? (
-            <View style={styles.messageBox}>
-              <Text style={commonStyles.bodyText}>
+            <View style={commonStyles.cameraMessageBox}>
+              <Text style={commonStyles.bodyText} allowFontScaling>
                 Izin kamera diperlukan untuk mengambil foto langsung.
               </Text>
               <Pressable
@@ -182,12 +182,14 @@ export function CameraCaptureModal({
                 disabled={isCapturing}
                 onPress={() => void requestCameraAccess()}
                 style={commonStyles.primaryButton}>
-                <Text style={commonStyles.primaryButtonText}>Izinkan Kamera</Text>
+                <Text style={commonStyles.primaryButtonText} allowFontScaling>
+                  Izinkan Kamera
+                </Text>
               </Pressable>
             </View>
           ) : (
-            <View style={styles.messageBox}>
-              <Text style={commonStyles.bodyText}>
+            <View style={commonStyles.cameraMessageBox}>
+              <Text style={commonStyles.bodyText} allowFontScaling>
                 {isForeground
                   ? 'Kamera siap digunakan saat tersedia.'
                   : 'Kamera dijeda saat aplikasi di latar belakang.'}
@@ -196,19 +198,17 @@ export function CameraCaptureModal({
           )}
         </View>
 
-        <View style={styles.controls}>
-          <Text
-            accessibilityLiveRegion="polite"
-            style={commonStyles.bodyText}>
+        <View style={commonStyles.cameraControls}>
+          <Text accessibilityLiveRegion="polite" style={commonStyles.bodyText} allowFontScaling>
             {stability.isStable ? 'Ponsel stabil' : 'Tahan ponsel agar tetap stabil'}
           </Text>
           {stability.errorMessage ? (
-            <Text accessibilityLiveRegion="polite" style={commonStyles.secondaryText}>
+            <Text accessibilityLiveRegion="polite" style={commonStyles.secondaryText} allowFontScaling>
               {stability.errorMessage}
             </Text>
           ) : null}
           {errorMessage ? (
-            <Text accessibilityLiveRegion="polite" style={commonStyles.secondaryText}>
+            <Text accessibilityLiveRegion="polite" style={commonStyles.errorAlertText} allowFontScaling>
               {errorMessage}
             </Text>
           ) : null}
@@ -221,64 +221,30 @@ export function CameraCaptureModal({
             onPress={() => void capturePhoto()}
             style={[
               commonStyles.primaryButton,
-              isCaptureDisabled ? styles.disabledButton : null,
+              isCaptureDisabled ? commonStyles.disabledControl : null,
             ]}>
             {isCapturing ? (
-              <ActivityIndicator accessibilityLabel="Sedang mengambil foto" color="#FFFFFF" />
+              <ActivityIndicator accessibilityLabel="Sedang mengambil foto" color={COLORS.textInverse} />
             ) : (
-              <Text style={commonStyles.primaryButtonText}>Ambil Foto</Text>
+              <Text style={commonStyles.primaryButtonText} allowFontScaling>
+                Ambil Foto
+              </Text>
             )}
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Pilih foto simulasi"
-            accessibilityHint="Meneruskan URI foto simulasi untuk pengujian kamera."
+            accessibilityHint="Meneruskan foto simulasi PNG untuk pengujian di emulator."
             accessibilityState={{ disabled: isCapturing, busy: isCapturing }}
             disabled={isCapturing}
             onPress={() => void selectMockPhoto()}
             style={commonStyles.outlineButton}>
-            <Text style={commonStyles.outlineButtonText}>Pilih Foto Simulasi</Text>
+            <Text style={commonStyles.outlineButtonText} allowFontScaling>
+              Pilih Foto Simulasi
+            </Text>
           </Pressable>
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: SPACING.base,
-    gap: SPACING.md,
-    backgroundColor: COLORS.background,
-  },
-  header: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  preview: {
-    flex: 1,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  camera: {
-    flex: 1,
-  },
-  messageBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SPACING.base,
-    gap: SPACING.md,
-  },
-  controls: {
-    gap: SPACING.sm,
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-});

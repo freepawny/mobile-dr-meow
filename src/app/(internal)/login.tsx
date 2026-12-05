@@ -3,19 +3,19 @@
  * @layer App
  */
 
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View,
+  KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/common/AppButton';
 import { AppTextInput } from '@/components/common/AppTextInput';
 import { BRANCHES } from '@/constants/businessRules';
-import { COLORS, RADIUS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBranch } from '@/contexts/BranchContext';
 import { commonStyles } from '@/styles/commonStyles';
+import { internalStyles } from '@/styles/internalStyles';
 import type { BranchId } from '@/types';
 
 const BRANCH_IDS: readonly BranchId[] = ['sukun', 'pakis'];
@@ -58,11 +58,13 @@ export default function InternalLoginScreen() {
     if (nextEmailError || nextPasswordError) return;
 
     setIsSubmitting(true);
-    const result = await signIn({ email: trimmedEmail, password, selectedBranchId: selectedBranch, keepLoggedIn });
+    const result = await signIn({
+      email: trimmedEmail, password, selectedBranchId: selectedBranch, keepLoggedIn,
+    });
     setIsSubmitting(false);
     if (!result.ok) { setSubmitError(result.error.message); return; }
     setActiveBranchId(result.data.branchId);
-    router.replace('/(internal)' as Href);
+    router.replace('/(internal)');
   };
 
   const handleBackToCustomer = () => {
@@ -84,10 +86,8 @@ export default function InternalLoginScreen() {
             <Text style={commonStyles.bodyText} allowFontScaling>
               Cabang: {BRANCHES[session.branchId].name}
             </Text>
-            <Text style={commonStyles.secondaryText} allowFontScaling>
-              Token JWT tersimpan aman di SecureStore. Rute daftar tugas (SCR-05) akan aktif setelah integrasi modul Farel.
-            </Text>
           </View>
+          <AppButton label="Buka Daftar Tugas Cabang" onPress={() => router.replace('/(internal)')} />
           <AppButton label="Keluar (Logout Bersih)" variant="danger" onPress={() => void signOut()} />
           <AppButton label="Kembali ke Beranda Pelanggan" variant="outline" onPress={handleBackToCustomer} />
         </ScrollView>
@@ -97,7 +97,7 @@ export default function InternalLoginScreen() {
 
   return (
     <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
-      <KeyboardAvoidingView style={styles.flexContainer} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={commonStyles.flexContainer} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={commonStyles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={commonStyles.card}>
             <Text style={commonStyles.title} accessibilityRole="header" allowFontScaling>
@@ -109,8 +109,10 @@ export default function InternalLoginScreen() {
           </View>
 
           {visibleError ? (
-            <View style={styles.alertBox} accessibilityRole="alert" accessibilityLiveRegion="polite">
-              <Text style={styles.alertText} allowFontScaling>Gagal Masuk: {visibleError}</Text>
+            <View style={internalStyles.dangerBox} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              <Text style={internalStyles.dangerBoxText} allowFontScaling>
+                Gagal Masuk: {visibleError}
+              </Text>
             </View>
           ) : null}
 
@@ -118,19 +120,19 @@ export default function InternalLoginScreen() {
             <Text style={commonStyles.sectionTitle} accessibilityRole="header" allowFontScaling>
               Pilih Cabang Operasional
             </Text>
-            <View style={styles.branchRow} accessibilityRole="radiogroup">
+            <View style={internalStyles.branchRow} accessibilityRole="radiogroup">
               {BRANCH_IDS.map((branchId) => {
                 const isSelected = selectedBranch === branchId;
                 return (
                   <Pressable
                     key={branchId}
-                    style={[styles.branchOption, isSelected ? styles.branchOptionActive : null]}
+                    style={[internalStyles.branchOption, isSelected ? internalStyles.branchOptionActive : null]}
                     disabled={isSubmitting}
                     accessibilityRole="radio"
                     accessibilityLabel={`Pilih ${BRANCHES[branchId].name}`}
                     accessibilityState={{ selected: isSelected, disabled: isSubmitting }}
                     onPress={() => handleSelectBranch(branchId)}>
-                    <Text style={isSelected ? styles.branchTextActive : commonStyles.bodyText} allowFontScaling>
+                    <Text style={isSelected ? internalStyles.branchTextActive : commonStyles.bodyText} allowFontScaling>
                       {isSelected ? `[Dipilih] ${BRANCHES[branchId].name}` : BRANCHES[branchId].name}
                     </Text>
                   </Pressable>
@@ -140,18 +142,18 @@ export default function InternalLoginScreen() {
 
             <AppTextInput
               label="Email Akun Internal" value={email}
-              onChangeText={(t) => { setEmail(t); if (emailError) setEmailError(null); }}
+              onChangeText={(text) => { setEmail(text); if (emailError) setEmailError(null); }}
               placeholder="nama@drmeoww.id" required editable={!isSubmitting}
               keyboardType="email-address" autoCapitalize="none" autoComplete="email" errorMessage={emailError}
             />
             <AppTextInput
               label="Kata Sandi" value={password}
-              onChangeText={(t) => { setPassword(t); if (passwordError) setPasswordError(null); }}
+              onChangeText={(text) => { setPassword(text); if (passwordError) setPasswordError(null); }}
               placeholder="Masukkan kata sandi" required editable={!isSubmitting}
               secureTextEntry autoCapitalize="none" autoComplete="password" errorMessage={passwordError}
             />
 
-            <View style={styles.switchRow}>
+            <View style={internalStyles.switchRow}>
               <Text style={commonStyles.bodyText} allowFontScaling>Ingat Sesi Saya</Text>
               <Switch
                 value={keepLoggedIn} disabled={isSubmitting} onValueChange={setKeepLoggedIn}
@@ -172,14 +174,3 @@ export default function InternalLoginScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  flexContainer: { flex: 1 },
-  branchRow: { gap: SPACING.sm },
-  branchOption: { minHeight: TOUCH_TARGET.MIN_SIZE, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, justifyContent: 'center', backgroundColor: COLORS.surface },
-  branchOptionActive: { borderColor: COLORS.primary, borderWidth: 2, backgroundColor: COLORS.primarySurface },
-  branchTextActive: { fontSize: TYPOGRAPHY.base, fontWeight: '600', color: COLORS.primary },
-  switchRow: { minHeight: TOUCH_TARGET.MIN_SIZE, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm },
-  alertBox: { backgroundColor: COLORS.status.dangerSurface, borderWidth: 1, borderColor: COLORS.status.dangerText, borderRadius: RADIUS.md, padding: SPACING.md },
-  alertText: { fontSize: TYPOGRAPHY.sm, fontWeight: '600', color: COLORS.status.dangerText },
-});

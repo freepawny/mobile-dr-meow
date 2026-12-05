@@ -4,7 +4,15 @@
  */
 
 import { Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
+import {
+  AndroidImportance,
+  IosAuthorizationStatus,
+  getPermissionsAsync,
+  requestPermissionsAsync,
+  scheduleNotificationAsync,
+  setNotificationChannelAsync,
+  setNotificationHandler,
+} from 'expo-notifications';
 import { NOTIFICATION_CONFIG } from '@/constants/config';
 import { GROOMING_STATUS_LABELS } from '@/constants/customerOptions';
 import type { BookingResponseDTO, BookingStatus } from '@/types';
@@ -13,7 +21,7 @@ import type { BookingResponseDTO, BookingStatus } from '@/types';
  * Menetapkan handler foreground agar notifikasi lokal tetap tampil saat app aktif.
  */
 export function configureNotificationHandler(): void {
-  Notifications.setNotificationHandler({
+  setNotificationHandler({
     handleNotification: async () => ({
       shouldPlaySound: true,
       shouldSetBadge: false,
@@ -32,9 +40,9 @@ export async function ensureBookingNotificationChannel(): Promise<void> {
     return;
   }
   try {
-    await Notifications.setNotificationChannelAsync(NOTIFICATION_CONFIG.CHANNEL_ID, {
+    await setNotificationChannelAsync(NOTIFICATION_CONFIG.CHANNEL_ID, {
       name: NOTIFICATION_CONFIG.CHANNEL_NAME,
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Gagal membuat kanal notifikasi';
@@ -48,14 +56,14 @@ export async function ensureBookingNotificationChannel(): Promise<void> {
  */
 export async function requestNotificationPermission(): Promise<boolean> {
   try {
-    const settings = await Notifications.getPermissionsAsync();
-    if (settings.granted || settings.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) {
+    const settings = await getPermissionsAsync();
+    if (settings.granted || settings.ios?.status === IosAuthorizationStatus.PROVISIONAL) {
       await ensureBookingNotificationChannel();
       return true;
     }
-    const requested = await Notifications.requestPermissionsAsync();
+    const requested = await requestPermissionsAsync();
     const granted =
-      requested.granted || requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+      requested.granted || requested.ios?.status === IosAuthorizationStatus.PROVISIONAL;
     if (granted) {
       await ensureBookingNotificationChannel();
     }
@@ -80,7 +88,7 @@ async function scheduleImmediate(title: string, body: string, data: Record<strin
       console.warn('[notificationService.scheduleImmediate]', 'Izin notifikasi tidak diberikan');
       return;
     }
-    await Notifications.scheduleNotificationAsync({
+    await scheduleNotificationAsync({
       content: { title, body, data },
       trigger:
         Platform.OS === 'android'

@@ -3,12 +3,10 @@
  * @layer Hooks
  */
 
+import { Accelerometer } from 'expo-sensors';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { Accelerometer } from 'expo-sensors';
-
-const SENSOR_UPDATE_INTERVAL_MS = 200;
-const STABILITY_TOLERANCE_G = 0.1;
+import { SENSOR_CONFIG } from '@/constants/config';
 
 /** Status sensor dan indikator kestabilan perangkat saat pengambilan foto. */
 export interface UseDeviceStabilityResult {
@@ -30,22 +28,26 @@ export function useDeviceStability(enabled: boolean = true): UseDeviceStabilityR
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
     let isMounted = true;
     let isForeground = AppState.currentState === 'active';
     let isStarting = false;
     let subscription: ReturnType<typeof Accelerometer.addListener> | null = null;
 
-    const stopSensor = () => {
+    const detachSensor = (updateUiState: boolean) => {
       subscription?.remove();
       subscription = null;
-      if (isMounted) {
+      if (updateUiState && isMounted) {
         setIsStable(false);
         setMagnitudeDeviation(null);
       }
     };
 
     const startSensor = async () => {
-      if (!enabled || !isForeground || subscription || isStarting) {
+      if (!isForeground || subscription || isStarting) {
         return;
       }
 
@@ -57,22 +59,26 @@ export function useDeviceStability(enabled: boolean = true): UseDeviceStabilityR
         }
         setIsAvailable(available);
         if (!available) {
-          setErrorMessage('Sensor gerak tidak tersedia. Gunakan foto simulasi untuk melanjutkan pengujian.');
+          setErrorMessage(
+            'Sensor gerak tidak tersedia. Gunakan foto simulasi untuk melanjutkan pengujian.'
+          );
           return;
         }
 
         setErrorMessage(null);
-        Accelerometer.setUpdateInterval(SENSOR_UPDATE_INTERVAL_MS);
+        Accelerometer.setUpdateInterval(SENSOR_CONFIG.UPDATE_INTERVAL_MS);
         subscription = Accelerometer.addListener(({ x, y, z }) => {
           const magnitude = Math.sqrt(x * x + y * y + z * z);
           const deviation = Math.abs(magnitude - 1);
           setMagnitudeDeviation(deviation);
-          setIsStable(deviation <= STABILITY_TOLERANCE_G);
+          setIsStable(deviation <= SENSOR_CONFIG.STABILITY_TOLERANCE_G);
         });
       } catch (error) {
         if (isMounted) {
           setIsAvailable(false);
-          setErrorMessage('Sensor gerak tidak dapat digunakan. Gunakan foto simulasi untuk melanjutkan pengujian.');
+          setErrorMessage(
+            'Sensor gerak tidak dapat digunakan. Gunakan foto simulasi untuk melanjutkan pengujian.'
+          );
         }
         console.error(
           '[useDeviceStability.startSensor]',
@@ -89,25 +95,22 @@ export function useDeviceStability(enabled: boolean = true): UseDeviceStabilityR
         void startSensor();
         return;
       }
-      stopSensor();
+      detachSensor(true);
     });
 
-    setIsStable(false);
-    setMagnitudeDeviation(null);
-    setErrorMessage(null);
-    if (enabled) {
-      setIsAvailable(null);
-      void startSensor();
-    } else {
-      setIsAvailable(false);
-    }
+    void startSensor();
 
     return () => {
       isMounted = false;
       appStateSubscription.remove();
-      stopSensor();
+      detachSensor(false);
     };
   }, [enabled]);
 
-  return { isStable, isAvailable, magnitudeDeviation, errorMessage };
+  return {
+    isStable: enabled ? isStable : false,
+    isAvailable: enabled ? isAvailable : false,
+    magnitudeDeviation: enabled ? magnitudeDeviation : null,
+    errorMessage: enabled ? errorMessage : null,
+  };
 }

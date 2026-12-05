@@ -48,6 +48,63 @@ begin
   end if;
 end $$;
 
+-- Tables --------------------------------------------------------------------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null check (char_length(trim(full_name)) > 0),
+  role public.internal_role not null,
+  branch_id public.branch_id not null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  booking_code text not null unique,
+  branch_id public.branch_id not null,
+  service_method public.service_method not null,
+  package_id public.grooming_package_id not null,
+  cat_name text not null check (char_length(trim(cat_name)) > 0),
+  weight_category public.weight_category not null,
+  temperament public.cat_temperament not null default 'normal',
+  customer_name text not null check (char_length(trim(customer_name)) > 0),
+  customer_phone text not null check (char_length(regexp_replace(customer_phone, '\D', '', 'g')) >= 10),
+  pickup_lat double precision,
+  pickup_lng double precision,
+  delivery_fee integer not null default 0 check (delivery_fee >= 0),
+  total_price integer not null check (total_price >= 0),
+  booking_date date not null,
+  time_slot text not null check (char_length(trim(time_slot)) > 0),
+  grooming_status public.booking_status not null default 'waiting',
+  dispatch_status public.dispatch_status,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint bookings_pickup_coords_pair check (
+    (pickup_lat is null and pickup_lng is null) or
+    (pickup_lat is not null and pickup_lng is not null)
+  )
+);
+
+create table if not exists public.task_updates (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  updated_by uuid not null references public.profiles(id) on delete restrict,
+  actor_role public.internal_role not null,
+  temperature_c numeric(4,1),
+  is_temp_normal boolean,
+  photo_path text,
+  photo_signed_url text,
+  notes text,
+  created_at timestamptz not null default now(),
+  constraint task_updates_temp_range check (
+    temperature_c is null or (temperature_c >= 30.0 and temperature_c <= 45.0)
+  )
+);
+
+alter table public.task_updates
+  add column if not exists photo_signed_url text;
+
 -- Helper functions ----------------------------------------------------------
 create or replace function public.set_updated_at()
 returns trigger
@@ -101,59 +158,6 @@ as $$
     and p.is_active = true
   limit 1;
 $$;
-
--- Tables --------------------------------------------------------------------
-create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  full_name text not null check (char_length(trim(full_name)) > 0),
-  role public.internal_role not null,
-  branch_id public.branch_id not null,
-  is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-create table if not exists public.bookings (
-  id uuid primary key default gen_random_uuid(),
-  booking_code text not null unique,
-  branch_id public.branch_id not null,
-  service_method public.service_method not null,
-  package_id public.grooming_package_id not null,
-  cat_name text not null check (char_length(trim(cat_name)) > 0),
-  weight_category public.weight_category not null,
-  temperament public.cat_temperament not null default 'normal',
-  customer_name text not null check (char_length(trim(customer_name)) > 0),
-  customer_phone text not null check (char_length(regexp_replace(customer_phone, '\D', '', 'g')) >= 10),
-  pickup_lat double precision,
-  pickup_lng double precision,
-  delivery_fee integer not null default 0 check (delivery_fee >= 0),
-  total_price integer not null check (total_price >= 0),
-  booking_date date not null,
-  time_slot text not null check (char_length(trim(time_slot)) > 0),
-  grooming_status public.booking_status not null default 'waiting',
-  dispatch_status public.dispatch_status,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint bookings_pickup_coords_pair check (
-    (pickup_lat is null and pickup_lng is null) or
-    (pickup_lat is not null and pickup_lng is not null)
-  )
-);
-
-create table if not exists public.task_updates (
-  id uuid primary key default gen_random_uuid(),
-  booking_id uuid not null references public.bookings(id) on delete cascade,
-  updated_by uuid not null references public.profiles(id) on delete restrict,
-  actor_role public.internal_role not null,
-  temperature_c numeric(4,1),
-  is_temp_normal boolean,
-  photo_path text,
-  notes text,
-  created_at timestamptz not null default now(),
-  constraint task_updates_temp_range check (
-    temperature_c is null or (temperature_c >= 30.0 and temperature_c <= 45.0)
-  )
-);
 
 -- Indexes -------------------------------------------------------------------
 create index if not exists idx_profiles_branch_role on public.profiles(branch_id, role, is_active);
@@ -310,10 +314,8 @@ begin
   order by tu.created_at desc
   limit 1;
 
-  -- Signed URL generation from SQL is environment-dependent; API/service layer may
-  -- override this by creating a signed URL from photo_path. We return photo_path
-  -- context through null here unless a signed URL strategy is added server-side.
-  v_photo_signed_url := null;
+  -- Return the latest time-limited signed URL generated when staff/driver uploaded evidence.
+  v_photo_signed_url := v_last_update.photo_signed_url;
 
   return jsonb_build_object(
     'id', v_booking.id,
@@ -339,6 +341,11 @@ grant execute on function public.create_guest_booking(
 ) to anon, authenticated;
 
 grant execute on function public.get_booking_by_code(text) to anon, authenticated;
+
+grant usage on schema public to anon, authenticated;
+grant select, update on table public.profiles to authenticated;
+grant select, insert, update on table public.bookings to authenticated;
+grant select, insert on table public.task_updates to authenticated;
 
 -- RLS -----------------------------------------------------------------------
 alter table public.profiles enable row level security;

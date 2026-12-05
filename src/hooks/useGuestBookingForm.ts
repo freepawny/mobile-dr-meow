@@ -13,6 +13,7 @@ import type {
   CatTemperament,
   CreateBookingRequestDTO,
   GroomingPackageId,
+  LbsSimulationPointId,
   ServiceMethod,
   WeightCategory,
 } from '@/types';
@@ -46,6 +47,8 @@ export interface GuestBookingForm {
   setTemperament: (value: CatTemperament) => void;
   setCustomerName: (value: string) => void;
   setCustomerPhone: (value: string) => void;
+  simulationId: LbsSimulationPointId;
+  setSimulationId: (value: LbsSimulationPointId) => void;
   isSubmitting: boolean;
   errorMessage: string | null;
   fridayBlocked: boolean;
@@ -79,6 +82,7 @@ export function useGuestBookingForm(onCreated: (bookingCode: string) => void): G
   const [temperament, setTemperament] = useState<CatTemperament>('normal');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [simulationId, setSimulationId] = useState<LbsSimulationPointId>('gps');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -86,7 +90,7 @@ export function useGuestBookingForm(onCreated: (bookingCode: string) => void): G
   const abortRef = useRef<AbortController | null>(null);
 
   const { coordinates, isLoading: isLocationLoading, errorMessage: locationError, isFallback } =
-    useLocation();
+    useLocation(branchId, simulationId);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -225,6 +229,8 @@ export function useGuestBookingForm(onCreated: (bookingCode: string) => void): G
     setTemperament,
     setCustomerName,
     setCustomerPhone,
+    simulationId,
+    setSimulationId,
     isSubmitting,
     errorMessage,
     fridayBlocked,

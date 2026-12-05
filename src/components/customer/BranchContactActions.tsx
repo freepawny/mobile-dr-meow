@@ -1,14 +1,14 @@
 /**
- * @file Tombol aksi telepon dan WhatsApp untuk menghubungi cabang.
+ * @file Tombol aksi telepon dan WhatsApp untuk menghubungi cabang atau pelanggan.
  * @layer Components
  */
 
 import { View } from 'react-native';
 import { AppButton } from '@/components/common/AppButton';
-import { callPhone, openWhatsApp } from '@/services/telephonyService';
+import { useTelephony } from '@/hooks/useTelephony';
 import { customerStyles } from '@/styles/customerStyles';
 
-/** Properti aksi kontak cabang yang dipakai layar customer. */
+/** Properti aksi kontak telepon dan WhatsApp. */
 export interface BranchContactActionsProps {
   branchName: string;
   phone: string;
@@ -16,22 +16,24 @@ export interface BranchContactActionsProps {
 }
 
 /**
- * Merender tombol Telepon dan WhatsApp dengan handler telephony terpusat.
- * @param props Nama cabang, nomor telepon, dan pesan awal WhatsApp.
- * @returns Deretan tombol kontak cabang yang aksesibel.
+ * Merender tombol Telepon dan WhatsApp dengan penanganan error Alert terpusat.
+ * @param props Nama tujuan kontak, nomor telepon, dan pesan awal WhatsApp.
+ * @returns Deretan tombol kontak aksesibel.
  */
 export function BranchContactActions({
   branchName,
   phone,
   whatsappText,
 }: BranchContactActionsProps) {
+  const { dialPhone, sendWhatsApp } = useTelephony();
+
   return (
     <View style={customerStyles.row}>
       <View style={customerStyles.flexButton}>
         <AppButton
           label="Telepon"
           variant="outline"
-          onPress={() => void callPhone(phone)}
+          onPress={() => void dialPhone(phone)}
           accessibilityLabel={`Telepon ${branchName}`}
         />
       </View>
@@ -39,7 +41,7 @@ export function BranchContactActions({
         <AppButton
           label="WhatsApp"
           variant="outline"
-          onPress={() => void openWhatsApp(phone, whatsappText)}
+          onPress={() => void sendWhatsApp(phone, whatsappText)}
           accessibilityLabel={`WhatsApp ${branchName}`}
         />
       </View>

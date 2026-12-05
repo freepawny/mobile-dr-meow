@@ -3,7 +3,7 @@
  * @layer App
  */
 
-import { Redirect, type Href } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { COLORS } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -19,7 +19,7 @@ export default function EntryGateScreen() {
   if (isLoading) {
     return (
       <View
-        style={[commonStyles.screen, { alignItems: 'center', justifyContent: 'center' }]}
+        style={[commonStyles.screen, commonStyles.centered]}
         accessibilityLabel="Memeriksa sesi aplikasi">
         <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
@@ -27,7 +27,7 @@ export default function EntryGateScreen() {
   }
 
   if (session) {
-    return <Redirect href={'/(internal)' as Href} />;
+    return <Redirect href="/(internal)" />;
   }
 
   if (authError) {

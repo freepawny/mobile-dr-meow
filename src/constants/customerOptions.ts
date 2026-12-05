@@ -3,13 +3,14 @@
  * @layer Constants
  */
 
-import { BRANCHES, TIME_SLOTS } from '@/constants/businessRules';
+import { BRANCHES, LBS_SIMULATION_POINTS, TIME_SLOTS } from '@/constants/businessRules';
 import type {
   BookingStatus,
   BranchId,
   CatTemperament,
   DispatchStatus,
   GroomingPackageId,
+  LbsSimulationPointId,
   ServiceMethod,
   WeightCategory,
 } from '@/types';
@@ -100,3 +101,8 @@ export const TIME_SLOT_OPTIONS: ChoiceOption<string>[] = TIME_SLOTS.map((slot) =
 export const WEIGHT_OPTIONS: ChoiceOption<WeightCategory>[] = (
   Object.keys(WEIGHT_LABELS) as WeightCategory[]
 ).map((value) => ({ value, label: WEIGHT_LABELS[value] }));
+
+/** Opsi sumber lokasi dan titik simulasi zona tarif LBS pada langkah kedua form booking. */
+export const LBS_SIMULATION_OPTIONS: ChoiceOption<LbsSimulationPointId>[] = (
+  Object.keys(LBS_SIMULATION_POINTS) as LbsSimulationPointId[]
+).map((id) => ({ value: id, label: LBS_SIMULATION_POINTS[id].label }));

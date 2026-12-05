@@ -248,8 +248,11 @@ export async function enqueue(item: OfflineQueueItem): Promise<boolean> {
         sanitizeQueue
       );
     });
-  } catch {
-    console.error('[offlineQueue.enqueue]', 'Gagal menambahkan item ke antrean lokal.');
+  } catch (error) {
+    console.error(
+      '[offlineQueue.enqueue]',
+      error instanceof Error ? error.message : 'Gagal menambahkan item ke antrean lokal.'
+    );
     return false;
   }
 }
@@ -263,8 +266,11 @@ export async function getQueue(): Promise<OfflineQueueItem[]> {
     return await withQueueLock(() =>
       getStorageJson(STORAGE_KEYS.PENDING_TASK_UPDATES, sanitizeQueue, [])
     );
-  } catch {
-    console.error('[offlineQueue.getQueue]', 'Gagal membaca antrean lokal.');
+  } catch (error) {
+    console.error(
+      '[offlineQueue.getQueue]',
+      error instanceof Error ? error.message : 'Gagal membaca antrean lokal.'
+    );
     return [];
   }
 }
@@ -341,8 +347,11 @@ export async function flush(sendItem: QueueSender): Promise<ApiResponse<number>>
 
       flushedCount += 1;
     }
-  } catch {
-    console.error('[offlineQueue.flush]', 'Sinkronisasi antrean gagal.');
+  } catch (error) {
+    console.error(
+      '[offlineQueue.flush]',
+      error instanceof Error ? error.message : 'Sinkronisasi antrean gagal.'
+    );
     return {
       ok: false,
       error: {

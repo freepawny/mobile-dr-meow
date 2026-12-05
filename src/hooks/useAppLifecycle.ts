@@ -23,9 +23,26 @@ export interface UseAppLifecycleResult {
 }
 
 /**
- * Memantau perubahan lifecycle, auto-flush hanya pada transisi kembali ke active,
+ * Menormalkan status AppState mentah dari React Native menjadi AppStateStatus yang ketat.
+ * @param value Nilai status mentah AppState.currentState.
+ * @returns Status AppStateStatus yang terjamin valid.
+ */
+function normalizeAppState(value: string | null | undefined): AppStateStatus {
+  if (
+    value === 'active' ||
+    value === 'background' ||
+    value === 'inactive' ||
+    value === 'extension'
+  ) {
+    return value;
+  }
+  return 'unknown';
+}
+
+/**
+ * Memantau perubahan lifecycle, auto-flush pada transisi kembali ke active,
  * dan menyediakan sinkronisasi manual beserta jumlah antrean untuk SCR-05.
- * @param options Callback sender antrean dan revalidasi yang disediakan layar pemanggil.
+ * @param options Callback sender antrean dan revalidasi yang disediakan hook/layar pemanggil.
  * @returns Jumlah antrean, status sinkronisasi, error terakhir, dan aksi syncNow.
  */
 export function useAppLifecycle({
@@ -37,12 +54,14 @@ export function useAppLifecycle({
   const [syncError, setSyncError] = useState<string | null>(null);
   const isMountedRef = useRef<boolean>(false);
   const isSyncingRef = useRef<boolean>(false);
-  const currentAppStateRef = useRef<AppStateStatus | null>(AppState.currentState);
+  const currentAppStateRef = useRef<AppStateStatus>(normalizeAppState(AppState.currentState));
   const senderRef = useRef(sendQueuedUpdate);
   const revalidateRef = useRef(onRevalidate);
 
-  senderRef.current = sendQueuedUpdate;
-  revalidateRef.current = onRevalidate;
+  useEffect(() => {
+    senderRef.current = sendQueuedUpdate;
+    revalidateRef.current = onRevalidate;
+  }, [onRevalidate, sendQueuedUpdate]);
 
   const refreshQueueCount = useCallback(async (): Promise<void> => {
     try {
@@ -50,8 +69,11 @@ export function useAppLifecycle({
       if (isMountedRef.current) {
         setQueuedCount(queue.length);
       }
-    } catch {
-      console.error('[useAppLifecycle.refreshQueueCount]', 'Gagal membaca jumlah antrean.');
+    } catch (error) {
+      console.error(
+        '[useAppLifecycle.refreshQueueCount]',
+        error instanceof Error ? error.message : 'Gagal membaca jumlah antrean.'
+      );
     }
   }, []);
 
@@ -69,8 +91,11 @@ export function useAppLifecycle({
           };
         }
         return await senderRef.current(item);
-      } catch {
-        console.error('[useAppLifecycle.sendQueuedUpdate]', 'Gagal mengirim item antrean.');
+      } catch (error) {
+        console.error(
+          '[useAppLifecycle.sendActiveQueueItem]',
+          error instanceof Error ? error.message : 'Gagal mengirim item antrean.'
+        );
         return {
           ok: false,
           error: {
@@ -108,8 +133,11 @@ export function useAppLifecycle({
         setSyncError(result.ok ? null : result.error.message);
       }
       return result;
-    } catch {
-      console.error('[useAppLifecycle.syncNow]', 'Sinkronisasi antrean gagal.');
+    } catch (error) {
+      console.error(
+        '[useAppLifecycle.syncNow]',
+        error instanceof Error ? error.message : 'Sinkronisasi antrean gagal.'
+      );
       const result: ApiResponse<number> = {
         ok: false,
         error: {
@@ -134,17 +162,34 @@ export function useAppLifecycle({
   const revalidate = useCallback(async (): Promise<void> => {
     try {
       await revalidateRef.current();
-    } catch {
-      console.error('[useAppLifecycle.revalidate]', 'Revalidasi sesi/profil gagal.');
+    } catch (error) {
+      console.error(
+        '[useAppLifecycle.revalidate]',
+        error instanceof Error ? error.message : 'Revalidasi sesi/profil gagal.'
+      );
     }
   }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
-    void refreshQueueCount();
+    let cancelled = false;
 
-    let previousState = AppState.currentState;
+    void getQueue()
+      .then((queue) => {
+        if (!cancelled && isMountedRef.current) {
+          setQueuedCount(queue.length);
+        }
+      })
+      .catch((error) => {
+        console.error(
+          '[useAppLifecycle.initQueue]',
+          error instanceof Error ? error.message : 'Gagal membaca jumlah antrean awal.'
+        );
+      });
+
+    let previousState: AppStateStatus = normalizeAppState(AppState.currentState);
     currentAppStateRef.current = previousState;
+
     const subscription = AppState.addEventListener('change', (nextState) => {
       const cameFromInactive =
         previousState === 'background' || previousState === 'inactive';
@@ -158,17 +203,21 @@ export function useAppLifecycle({
       void (async () => {
         try {
           await Promise.all([syncNow(), revalidate()]);
-        } catch {
-          console.error('[useAppLifecycle.onActive]', 'Pemulihan aplikasi gagal.');
+        } catch (error) {
+          console.error(
+            '[useAppLifecycle.onActive]',
+            error instanceof Error ? error.message : 'Pemulihan aplikasi gagal.'
+          );
         }
       })();
     });
 
     return () => {
+      cancelled = true;
       isMountedRef.current = false;
       subscription.remove();
     };
-  }, [refreshQueueCount, revalidate, syncNow]);
+  }, [revalidate, syncNow]);
 
   return { queuedCount, isSyncing, syncError, syncNow };
 }

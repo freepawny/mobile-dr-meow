@@ -4,22 +4,15 @@
  */
 
 import { Stack } from 'expo-router';
-import { useEffect } from 'react';
 import { COLORS } from '@/constants/theme';
-import {
-  configureNotificationHandler,
-  ensureBookingNotificationChannel,
-} from '@/services/notificationService';
+import { useNotificationSetup } from '@/hooks/useNotificationSetup';
 
 /**
  * Navigator Stack untuk seluruh layar pelanggan tanpa kewajiban login.
  * @returns Komponen Stack Expo Router.
  */
 export default function CustomerLayout() {
-  useEffect(() => {
-    configureNotificationHandler();
-    void ensureBookingNotificationChannel();
-  }, []);
+  useNotificationSetup();
 
   return (
     <Stack
