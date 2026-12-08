@@ -5,7 +5,7 @@
 - **Branch:** `feat/tahap4-unit-ui-customer` (base `dev-tahap-4` @ `4b4aae7`)
 - **File uji:** `__tests__/unit/businessLogic.test.ts`, `__tests__/unit/customerBooking.test.ts`, `__tests__/ui/customerFlowAccessibility.test.tsx`
 - **Pendekatan:** *behavior-first / non-visual* — tanpa `toMatchSnapshot()`, tanpa assertion estetika visual.
-- **Tanggal eksekusi:** 6 Desember 2026
+- **Tanggal eksekusi:** 6 Desember 2026 (otomatis) · 8 Desember 2026 (manual di perangkat)
 
 ---
 
@@ -20,6 +20,7 @@
 | TypeScript | 6.0.3 |
 | jest-expo / jest | 58.0.16 / 30.5.2 |
 | `@testing-library/react-native` | 14.1.1 (API async) |
+| Perangkat uji manual | Android fisik via **Expo Go (SDK 58)**, terhubung ke Metro `--lan` |
 
 > Catatan: `node_modules` lokal sebelumnya stale (SDK 54 + `jest` tidak terpasang) sehingga `npm test` gagal dengan `Preset jest-expo not found`. Diperbaiki dengan `npm ci` mengikuti `package-lock.json` (SDK 58), tanpa mengubah `package.json`.
 
@@ -109,8 +110,8 @@ Baris tak tercakup: `businessLogic.ts:40` (cabang `getDay()` non-format tanggal)
 | `allowFontScaling` | judul & teks SCR-01 (UI-05), label `AppButton`/`AppTextInput` | Otomatis — lulus |
 | Target sentuh ≥ 44/48 dp | token `TOUCH_TARGET.MIN_SIZE=44`, `PRIMARY_CTA_HEIGHT=48` diverifikasi lewat `minHeight` efektif tombol | Otomatis — lulus |
 | *Non-color cues* | `TrackingProgress` memakai penanda teks `✓` (selesai) / `•` (aktif) + label `accessibilityLabel` per tahap | Otomatis — lulus |
-| Font OS 200% (tidak terpotong) | Langkah manual: aktifkan *Settings → Display → Font size* 200%, buka SCR-01/02/03, cek label tombol & kartu *wrap*, tanpa `height` kaku | **Manual — belum dijalankan** (butuh perangkat/emulator) |
-| TalkBack (Android) / VoiceOver (iOS) | Langkah manual: aktifkan TalkBack, telusuri SCR-02 langkah 1–3; pastikan urutan fokus logis, tombol dibacakan label + status, error klinis/tanggal diumumkan | **Manual — belum dijalankan** (butuh perangkat/emulator) |
+| Font OS 200% (tidak terpotong) | Manual pada perangkat Android fisik via Expo Go (SDK 58): *Settings → Display → Font size* 200%, lalu buka SCR-01/02/03; label tombol & kartu *wrap*, tidak terpotong, tanpa `height` kaku | **Lulus — manual** |
+| TalkBack (Android) / VoiceOver (iOS) | Manual pada perangkat Android fisik via Expo Go (SDK 58): TalkBack aktif, telusuri SCR-01 → SCR-02 langkah 1–3 → SCR-03; urutan fokus logis, tombol dibacakan label + status terpilih, error tanggal Jumat & kode booking diumumkan | **Lulus — manual** |
 
 ---
 
@@ -119,8 +120,9 @@ Baris tak tercakup: `businessLogic.ts:40` (cabang `getDay()` non-format tanggal)
 | Perangkat / Kondisi | Cakupan Sub-Sprint 2 | Status |
 | :--- | :--- | :--- |
 | Linux (Jest + RNTL, tanpa device) | Semua unit & UI test | **Lulus** (39/39) |
-| Android Emulator — online | SCR-01/02/03 alur normal | Belum dijalankan (manual) |
-| Android Emulator — GPS ditolak | fallback Alun-Alun + banner ongkir | Otomatis diuji via mock (`granted:false`), verifikasi visual manual belum |
+| Android fisik (Expo Go SDK 58) — online | SCR-01/02/03 alur normal | **Lulus — manual** (8 Des 2026) |
+| Android fisik — GPS ditolak | fallback Alun-Alun + banner ongkir | Teruji otomatis via mock (`granted:false`); verifikasi visual manual dicatat terpisah |
+| Android fisik — notifikasi lokal | Kanal `booking-updates` | **Tidak dapat diverifikasi di Expo Go** — `setNotificationChannelAsync` gagal `NullPointerException` (TEMUAN-04); perlu development build |
 | Timeout / airplane mode | Bukan lingkup Sub-Sprint 2 (Sub-Sprint 1 & 4) | — |
 
 ---
@@ -132,6 +134,7 @@ Baris tak tercakup: `businessLogic.ts:40` (cabang `getDay()` non-format tanggal)
 | TEMUAN-01 | `normalizePhoneTo62('---')` → `'62'` (prefiks tanpa nomor) | Rendah — pemanggil selalu memvalidasi via `isCustomerPhoneValid` lebih dulu | Guard `if (digits.length === 0) return ''` pada `src/utils/businessLogic.ts` | Tercatat, belum diperbaiki (menunggu fase integrasi) |
 | TEMUAN-02 | `isFridayBlocked('2026-13-01')` tidak memvalidasi kalender (`Date.UTC` rollover → Jumat) | Sangat rendah — form selalu memanggil `isValidBookingDate` lebih dulu | Tambahkan validasi komponen tanggal atau dokumentasikan prasyarat | Tercatat, belum diperbaiki |
 | TEMUAN-03 | `node_modules` lokal stale (SDK 54) vs `package.json`/lock SDK 58 → `npm test` gagal total | Blocker environment | Jalankan `npm ci` setelah menarik branch ini | **Sudah diperbaiki** (environment lokal) |
+| TEMUAN-04 | `setNotificationChannelAsync` melempar `NullPointerException` di **Expo Go Android SDK 58** (bug Expo [#53907](https://github.com/expo/expo/issues/53907)); operasi *notification channel* lain ikut terdampak | Rendah — non-fatal, sudah ditangkap `try/catch` di `notificationService.ts`; alur booking & tracking tetap berjalan, hanya notifikasi lokal tidak tampil | Verifikasi notifikasi lokal lewat development build; **tidak perlu** mengubah `src/` | Tercatat (keterbatasan lingkungan, bukan bug aplikasi) |
 
 ---
 
@@ -139,7 +142,7 @@ Baris tak tercakup: `businessLogic.ts:40` (cabang `getDay()` non-format tanggal)
 
 1. Seluruh 39 test otomatis lulus; `tsc` dan `lint` 0 error; coverage modul murni 97.72% (baris) dan 100% untuk validasi form customer.
 2. Perilaku kritis customer terbukti: penolakan Jumat, kalkulasi ongkir per zona, anti-double-submit, normalisasi nomor, serta notifikasi perubahan status.
-3. Kontrak aksesibilitas struktural (role/label/state/live region/font scaling/target sentuh) terverifikasi otomatis; dua bukti **manual** (TalkBack/VoiceOver dan font 200%) masih perlu dijalankan di perangkat/emulator sebelum merge ke `dev`.
+3. Kontrak aksesibilitas struktural (role/label/state/live region/font scaling/target sentuh) terverifikasi otomatis, dan dua bukti **manual** (TalkBack/VoiceOver serta font OS 200%) **sudah dijalankan pada perangkat Android fisik via Expo Go SDK 58 dan lulus**.
 4. Tidak ada file `src/` yang diubah (sesuai aturan isolasi bug Tahap 4); temuan dicatat untuk fase integrasi.
 
 ---
