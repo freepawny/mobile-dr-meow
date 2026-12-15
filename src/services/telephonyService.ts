@@ -7,6 +7,8 @@ import * as Linking from 'expo-linking';
 import { normalizePhoneTo62 } from '@/utils/businessLogic';
 import type { ApiResponse } from '@/types';
 
+const INDONESIAN_PHONE_PATTERN = /^62[1-9]\d{7,12}$/;
+
 /**
  * Membuka aplikasi telepon untuk menghubungi nomor yang telah dinormalisasi.
  * @param phone Nomor telepon cabang atau pelanggan dalam format lokal/internasional.
@@ -14,7 +16,7 @@ import type { ApiResponse } from '@/types';
  */
 export async function callPhone(phone: string): Promise<ApiResponse<void>> {
   const normalizedPhone = normalizePhoneTo62(phone);
-  if (normalizedPhone.length <= 2) {
+  if (!INDONESIAN_PHONE_PATTERN.test(normalizedPhone)) {
     return {
       ok: false,
       error: {
@@ -66,7 +68,7 @@ export async function openWhatsApp(
   text: string
 ): Promise<ApiResponse<void>> {
   const normalizedPhone = normalizePhoneTo62(phone);
-  if (normalizedPhone.length <= 2) {
+  if (!INDONESIAN_PHONE_PATTERN.test(normalizedPhone)) {
     return {
       ok: false,
       error: {
