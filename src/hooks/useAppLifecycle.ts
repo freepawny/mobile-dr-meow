@@ -191,6 +191,10 @@ export function useAppLifecycle({
     currentAppStateRef.current = previousState;
 
     const subscription = AppState.addEventListener('change', (nextState) => {
+      if (!isMountedRef.current) {
+        return;
+      }
+
       const cameFromInactive =
         previousState === 'background' || previousState === 'inactive';
       previousState = nextState;
