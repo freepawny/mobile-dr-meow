@@ -16,3 +16,22 @@ jest.mock('expo-secure-store', () => {
     }),
   };
 });
+
+jest.mock('expo-asset', () => ({}));
+
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: {
+    expoConfig: {},
+    experienceUrl: null,
+    __unsafeNoWarnManifest2: null,
+  },
+  ExecutionEnvironment: {
+    Bare: 'bare',
+    Standalone: 'standalone',
+    StoreClient: 'storeClient',
+  },
+  AppOwnership: {
+    Expo: 'expo',
+  },
+}));
