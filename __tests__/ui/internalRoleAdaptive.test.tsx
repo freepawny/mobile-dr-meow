@@ -109,8 +109,8 @@ describe('SCR-05 offline queue status', () => {
 
     await render(<InternalTasksScreen />);
 
-    const offlineMessage = screen.getByText('Koneksi offline atau tidak stabil.');
-    expect(offlineMessage.parent?.props.accessibilityRole).toBe('alert');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Koneksi offline atau tidak stabil.')).toBeTruthy();
     expect(screen.getByText(/Antrean tertunda:\s*3\s*item/)).toBeTruthy();
   });
 
@@ -173,9 +173,10 @@ describe('SCR-06 role-adaptive detail', () => {
       await fireEvent.changeText(temperatureInput, temperature);
 
       if (shouldWarn) {
-        const warningMessage = screen.getByText(/Peringatan Klinis/);
-        expect(warningMessage.parent?.props.accessibilityRole).toBe('alert');
+        expect(screen.getByRole('alert')).toBeTruthy();
+        expect(screen.getByText(/Peringatan Klinis/)).toBeTruthy();
       } else {
+        expect(screen.queryByRole('alert')).toBeNull();
         expect(screen.queryByText(/Peringatan Klinis/)).toBeNull();
       }
     }

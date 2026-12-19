@@ -74,6 +74,7 @@ export function StaffScreeningSection({
       />
       {showTemperatureWarning ? (
         <View
+          accessible
           style={internalStyles.warningBox}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite">

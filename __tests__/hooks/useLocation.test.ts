@@ -103,4 +103,30 @@ describe('useLocation', () => {
 
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
+
+  it('falls back to branch coordinates when getCurrentPositionAsync throws an error', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockResolvedValue({
+        granted: true,
+        canAskAgain: true,
+        expires: 'never',
+        status: PermissionStatus.GRANTED,
+      });
+    jest
+      .mocked(Location.getCurrentPositionAsync)
+      .mockRejectedValueOnce(new Error('GPS provider unavailable'));
+
+    const { result } = await renderHook(() => useLocation('pakis'));
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    warnSpy.mockRestore();
+
+    expect(result.current.isFallback).toBe(true);
+    expect(result.current.location).not.toBeNull();
+    expect(result.current.errorMessage).toBeTruthy();
+  });
 });

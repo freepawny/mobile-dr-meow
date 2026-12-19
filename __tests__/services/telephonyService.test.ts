@@ -60,5 +60,24 @@ describe('telephonyService', () => {
     });
     expect(Linking.canOpenURL).not.toHaveBeenCalled();
     expect(Linking.openURL).not.toHaveBeenCalled();
+
+    const invalidWa = await openWhatsApp('', 'Halo');
+    expect(invalidWa).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_PHONE' },
+    });
+  });
+
+  it('returns an error cleanly when Linking.openURL throws during call or WhatsApp launch', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.mocked(Linking.canOpenURL).mockResolvedValue(true);
+    jest.mocked(Linking.openURL).mockRejectedValue(new Error('Intent failed'));
+
+    const phoneResult = await callPhone('081234567890');
+    const waResult = await openWhatsApp('081234567890', 'Halo');
+    errorSpy.mockRestore();
+
+    expect(phoneResult.ok).toBe(false);
+    expect(waResult.ok).toBe(false);
   });
 });

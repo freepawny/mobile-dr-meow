@@ -96,6 +96,7 @@ export default function InternalTaskDetailScreen() {
 
           {detail.errorMessage ? (
             <View
+              accessible
               style={internalStyles.dangerBox}
               accessibilityRole="alert"
               accessibilityLiveRegion="polite">

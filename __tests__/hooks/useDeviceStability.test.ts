@@ -78,10 +78,12 @@ describe('useDeviceStability', () => {
   it('reports an unavailable sensor and stops listeners when backgrounded or unmounted', async () => {
     jest.mocked(Accelerometer.isAvailableAsync).mockResolvedValue(false);
 
-    const { unmount } = await renderHook(() => useDeviceStability());
+    const { result, unmount } = await renderHook(() => useDeviceStability());
 
     await waitFor(() => {
       expect(Accelerometer.isAvailableAsync).toHaveBeenCalled();
+      expect(result.current.isAvailable).toBe(false);
+      expect(result.current.errorMessage).toBeTruthy();
     });
     expect(removeSensorListener).not.toHaveBeenCalled();
 
@@ -110,5 +112,17 @@ describe('useDeviceStability', () => {
     expect(Accelerometer.isAvailableAsync).not.toHaveBeenCalled();
     expect(Accelerometer.addListener).not.toHaveBeenCalled();
     expect(AppState.addEventListener).not.toHaveBeenCalled();
+  });
+
+  it('cleans up active sensor and AppState listeners when unmounted mid-session', async () => {
+    const { unmount } = await renderHook(() => useDeviceStability(true));
+
+    await waitFor(() => {
+      expect(Accelerometer.addListener).toHaveBeenCalledTimes(1);
+    });
+
+    await unmount();
+    expect(removeSensorListener).toHaveBeenCalledTimes(1);
+    expect(removeAppStateListener).toHaveBeenCalledTimes(1);
   });
 });

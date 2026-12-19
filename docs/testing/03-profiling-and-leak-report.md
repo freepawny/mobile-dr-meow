@@ -18,10 +18,10 @@ Pengukuran CPU, heap, FPS, konsumsi baterai, serta waktu respons main thread har
 
 Test Jest yang disiapkan untuk sub-sprint ini memverifikasi perilaku tanpa mengklaim hasil profiling perangkat:
 
-- `__tests__/hooks/useLocation.test.ts`: izin lokasi ditolak menggunakan fallback Malang, posisi GPS valid, dan perhitungan ongkir untuk zona simulasi 1–4.
-- `__tests__/hooks/useDeviceStability.test.ts`: interval accelerometer `200 ms`, toleransi stabilitas, sensor tidak tersedia, penghentian subscription ketika aplikasi masuk background, serta pelepasan listener ketika hook dilepas.
-- `__tests__/ui/cameraCaptureModal.test.tsx`: tombol foto langsung tidak dapat digunakan saat perangkat tidak stabil dan foto simulasi meneruskan URI PNG yang dikonfigurasi.
-- `__tests__/services/telephonyService.test.ts`: pemeriksaan ketersediaan deep link dialer dan WhatsApp, normalisasi nomor, serta error eksplisit ketika aplikasi tujuan tidak tersedia.
+- `__tests__/hooks/useLocation.test.ts`: izin lokasi ditolak menggunakan fallback Malang, posisi GPS valid, perhitungan ongkir untuk zona simulasi 1–4, serta fallback koordinat saat `getCurrentPositionAsync` melempar error.
+- `__tests__/hooks/useDeviceStability.test.ts`: interval accelerometer `200 ms`, toleransi stabilitas, sensor tidak tersedia (`isAvailable: false` dan `errorMessage`), penghentian subscription ketika aplikasi masuk background, serta pelepasan listener sensor & `AppState` ketika hook dilepas di tengah sesi aktif.
+- `__tests__/ui/cameraCaptureModal.test.tsx`: tombol foto langsung nonaktif saat perangkat tidak stabil + foto simulasi meneruskan URI PNG yang dikonfigurasi, prompt izin saat kamera ditolak + pemicu `requestPermission`, jeda pelacakan saat `AppState` berpindah ke background, serta tombol capture aktif dan memanggil `takePictureAsync` saat kamera siap dan perangkat stabil.
+- `__tests__/services/telephonyService.test.ts`: pemeriksaan ketersediaan deep link dialer dan WhatsApp, normalisasi nomor, penolakan nomor kosong/invalid pada `callPhone` maupun `openWhatsApp`, serta penanganan aman saat `Linking.openURL` melempar error.
 
 ## Hasil Quality Gate Otomatis
 
@@ -29,7 +29,7 @@ Test Jest yang disiapkan untuk sub-sprint ini memverifikasi perilaku tanpa mengk
 | --- | --- |
 | `npx tsc --noEmit` | Lulus, 0 error. Expo Router route types dibuat ulang saat menjalankan Expo CLI offline; setelah itu seluruh route dikenali. |
 | `npm run lint` | Lulus, 0 error. |
-| `npm test -- --runInBand` | Lulus: 5 test suites, 13 test, 0 gagal. |
+| `npm test -- --runInBand` | Lulus pada integrasi `dev-tahap-4`: 16 test suites, 112 test, 0 gagal, 0 snapshot. |
 
 ## Prosedur Pengukuran Perangkat
 

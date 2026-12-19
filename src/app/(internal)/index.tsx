@@ -53,6 +53,7 @@ export default function InternalTasksScreen() {
 
       {isOffline || queuedCount > 0 ? (
         <View
+          accessible
           style={internalStyles.warningBox}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite">
@@ -69,6 +70,7 @@ export default function InternalTasksScreen() {
 
       {errorMessage ? (
         <View
+          accessible
           style={internalStyles.dangerBox}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite">

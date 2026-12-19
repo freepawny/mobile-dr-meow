@@ -118,7 +118,7 @@ export default function InternalLoginScreen() {
           </View>
 
           {visibleError ? (
-            <View style={internalStyles.dangerBox} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <View accessible style={internalStyles.dangerBox} accessibilityRole="alert" accessibilityLiveRegion="polite">
               <Text style={internalStyles.dangerBoxText} allowFontScaling>
                 Gagal Masuk: {visibleError}
               </Text>
