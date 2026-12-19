@@ -58,13 +58,22 @@ export default function InternalLoginScreen() {
     if (nextEmailError || nextPasswordError) return;
 
     setIsSubmitting(true);
-    const result = await signIn({
-      email: trimmedEmail, password, selectedBranchId: selectedBranch, keepLoggedIn,
-    });
-    setIsSubmitting(false);
-    if (!result.ok) { setSubmitError(result.error.message); return; }
-    setActiveBranchId(result.data.branchId);
-    router.replace('/(internal)');
+    try {
+      const result = await signIn({
+        email: trimmedEmail, password, selectedBranchId: selectedBranch, keepLoggedIn,
+      });
+      if (!result.ok) { setSubmitError(result.error.message); return; }
+      setActiveBranchId(result.data.branchId);
+      router.replace('/(internal)');
+    } catch (error: unknown) {
+      console.warn(
+        '[InternalLoginScreen.handleSubmit]',
+        error instanceof Error ? error.message : 'Login gagal tak terduga.',
+      );
+      setSubmitError('Tidak dapat terhubung ke server autentikasi. Periksa koneksi internet Anda.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleBackToCustomer = () => {
