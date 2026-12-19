@@ -4,6 +4,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { API_CONFIG } from '@/constants/config';
 import { ExpoSecureStoreAdapter } from '@/services/secureStorage';
 
 const PLACEHOLDER_URL = 'https://your-project-id.supabase.co';
@@ -54,6 +55,31 @@ export function isSupabaseConfigured(): boolean {
   return getSupabaseEnv().isConfigured;
 }
 
+/**
+ * Pembungkus fetch dengan batas waktu API_CONFIG.TIMEOUT_MS agar SDK Supabase tidak menggantung saat jaringan macet.
+ */
+async function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const externalSignal = init?.signal;
+  const onExternalAbort = () => controller.abort();
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timerId = setTimeout(() => controller.abort(), API_CONFIG.TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timerId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
 const initialEnv = getSupabaseEnv();
 const resolvedUrl = initialEnv.isConfigured ? initialEnv.url : FALLBACK_CLIENT_URL;
 const resolvedKey = initialEnv.isConfigured ? initialEnv.anonKey : FALLBACK_CLIENT_KEY;
@@ -67,5 +93,8 @@ export const supabase = createClient(resolvedUrl, resolvedKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+  },
+  global: {
+    fetch: fetchWithTimeout,
   },
 });
