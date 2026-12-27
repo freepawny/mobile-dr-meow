@@ -1,16 +1,17 @@
 /**
- * @file Placeholder style minimal untuk layar operasional internal.
+ * @file StyleSheet modular untuk layar operasional internal (selaras dengan style web DR. MEOWW).
  * @layer Styles
  */
 
 import { StyleSheet } from 'react-native';
-import { COLORS, RADIUS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '@/constants/theme';
+import { COLORS, RADIUS, SHADOWS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '@/constants/theme';
 
-/** Style dasar barebones untuk layar login dan operasional internal. */
+/** Style modern untuk layar login dan operasional internal. */
 export const internalStyles = StyleSheet.create({
   listContent: {
     padding: SPACING.base,
-    gap: SPACING.md,
+    paddingBottom: SPACING.xl,
+    gap: SPACING.base,
     flexGrow: 1,
   },
   actionRow: {
@@ -25,28 +26,33 @@ export const internalStyles = StyleSheet.create({
   photoPreview: {
     width: '100%',
     height: 220,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceSubtle,
   },
   branchRow: {
     gap: SPACING.sm,
   },
   branchOption: {
     minHeight: TOUCH_TARGET.MIN_SIZE,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
+    paddingHorizontal: 14,
+    paddingVertical: SPACING.md,
     justifyContent: 'center',
     backgroundColor: COLORS.surface,
+    ...SHADOWS.soft,
   },
   branchOptionActive: {
-    borderColor: COLORS.primary,
+    borderColor: COLORS.primaryHover,
     borderWidth: 2,
     backgroundColor: COLORS.primarySurface,
   },
   branchTextActive: {
     fontSize: TYPOGRAPHY.base,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.primary,
   },
   switchRow: {
@@ -59,7 +65,7 @@ export const internalStyles = StyleSheet.create({
   dangerBox: {
     backgroundColor: COLORS.status.dangerSurface,
     borderWidth: 1,
-    borderColor: COLORS.status.dangerText,
+    borderColor: COLORS.status.dangerBorder,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
   },
@@ -71,7 +77,7 @@ export const internalStyles = StyleSheet.create({
   warningBox: {
     backgroundColor: COLORS.status.warningSurface,
     borderWidth: 1,
-    borderColor: COLORS.status.warningText,
+    borderColor: COLORS.status.warningBorder,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
   },
@@ -83,7 +89,7 @@ export const internalStyles = StyleSheet.create({
   successBox: {
     backgroundColor: COLORS.status.normalSurface,
     borderWidth: 1,
-    borderColor: COLORS.status.normalText,
+    borderColor: COLORS.status.normalBorder,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
   },

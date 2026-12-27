@@ -33,6 +33,7 @@ export function BranchContactActions({
         <AppButton
           label="Telepon"
           variant="outline"
+          leftIcon="call-outline"
           onPress={() => void dialPhone(phone)}
           accessibilityLabel={`Telepon ${branchName}`}
         />
@@ -41,6 +42,7 @@ export function BranchContactActions({
         <AppButton
           label="WhatsApp"
           variant="outline"
+          leftIcon="logo-whatsapp"
           onPress={() => void sendWhatsApp(phone, whatsappText)}
           accessibilityLabel={`WhatsApp ${branchName}`}
         />

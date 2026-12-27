@@ -35,3 +35,18 @@ jest.mock('expo-constants', () => ({
     Expo: 'expo',
   },
 }));
+
+jest.mock('@expo/vector-icons', () => {
+  const React = require('react');
+  const { Text } = require('react-native');
+  const MockIcon = (props: Record<string, unknown>) =>
+    React.createElement(Text, {
+      accessible: false,
+      importantForAccessibility: 'no',
+      testID: props.testID,
+    });
+  return {
+    __esModule: true,
+    Ionicons: MockIcon,
+  };
+});

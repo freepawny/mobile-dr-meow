@@ -1,10 +1,10 @@
 /**
- * @file StyleSheet modular berbasis design token DR. MEOWW Mobile.
+ * @file StyleSheet modular berbasis design token DR. MEOWW Mobile (selaras dengan style web).
  * @layer Styles
  */
 
 import { StyleSheet } from 'react-native';
-import { COLORS, RADIUS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '@/constants/theme';
+import { COLORS, RADIUS, SHADOWS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '@/constants/theme';
 
 /** Kumpulan style dasar bersama untuk layar dan kartu MVP. */
 export const commonStyles = StyleSheet.create({
@@ -14,32 +14,37 @@ export const commonStyles = StyleSheet.create({
   },
   scrollContent: {
     padding: SPACING.base,
-    gap: SPACING.md,
+    paddingBottom: SPACING.xl,
+    gap: SPACING.base,
   },
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: SPACING.base,
+    padding: 18,
     gap: SPACING.sm,
+    ...SHADOWS.card,
   },
   title: {
     fontSize: TYPOGRAPHY.xl,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.textPrimary,
+    letterSpacing: -0.3,
   },
   sectionTitle: {
     fontSize: TYPOGRAPHY.lg,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.primary,
   },
   bodyText: {
     fontSize: TYPOGRAPHY.base,
+    lineHeight: 22,
     color: COLORS.textPrimary,
   },
   secondaryText: {
     fontSize: TYPOGRAPHY.sm,
+    lineHeight: 20,
     color: COLORS.textSecondary,
   },
   primaryButton: {
@@ -47,14 +52,15 @@ export const commonStyles = StyleSheet.create({
     minWidth: TOUCH_TARGET.MIN_SIZE,
     backgroundColor: COLORS.primary,
     borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.base,
+    paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     alignItems: 'center',
     justifyContent: 'center',
+    ...SHADOWS.button,
   },
   primaryButtonText: {
     fontSize: TYPOGRAPHY.base,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.textInverse,
     textAlign: 'center',
   },
@@ -62,17 +68,18 @@ export const commonStyles = StyleSheet.create({
     minHeight: TOUCH_TARGET.MIN_SIZE,
     minWidth: TOUCH_TARGET.MIN_SIZE,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryBorder,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.base,
     paddingVertical: SPACING.sm,
     alignItems: 'center',
     justifyContent: 'center',
+    ...SHADOWS.soft,
   },
   outlineButtonText: {
     fontSize: TYPOGRAPHY.base,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.primary,
     textAlign: 'center',
   },
@@ -99,25 +106,26 @@ export const commonStyles = StyleSheet.create({
     paddingVertical: SPACING.sm,
     alignItems: 'center',
     justifyContent: 'center',
+    ...SHADOWS.soft,
   },
   disabledControl: {
-    opacity: 0.6,
+    opacity: 0.55,
   },
   inputContainer: {
-    gap: SPACING.xs,
+    gap: 6,
   },
   inputLabel: {
     fontSize: TYPOGRAPHY.sm,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   textInput: {
     minHeight: TOUCH_TARGET.MIN_SIZE,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: 14,
     paddingVertical: SPACING.sm,
     fontSize: TYPOGRAPHY.base,
     color: COLORS.textPrimary,
@@ -129,24 +137,27 @@ export const commonStyles = StyleSheet.create({
   textInputError: {
     borderWidth: 1.5,
     borderColor: COLORS.status.dangerText,
+    backgroundColor: COLORS.status.dangerSurface,
   },
   textInputDisabled: {
     opacity: 0.65,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceSubtle,
   },
   helperText: {
-    fontSize: TYPOGRAPHY.sm,
-    color: COLORS.textSecondary,
+    fontSize: TYPOGRAPHY.xs,
+    color: COLORS.textMuted,
   },
   errorAlertBox: {
     backgroundColor: COLORS.status.dangerSurface,
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
+    borderWidth: 1,
+    borderColor: COLORS.status.dangerBorder,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
   },
   errorAlertText: {
     fontSize: TYPOGRAPHY.sm,
-    fontWeight: '500',
+    fontWeight: '600',
     color: COLORS.status.dangerText,
   },
   cameraModalContainer: {
@@ -165,8 +176,11 @@ export const commonStyles = StyleSheet.create({
   cameraPreviewBox: {
     flex: 1,
     overflow: 'hidden',
-    borderWidth: 1,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1.5,
     borderColor: COLORS.border,
+    backgroundColor: COLORS.textPrimary,
+    ...SHADOWS.card,
   },
   cameraView: {
     flex: 1,
