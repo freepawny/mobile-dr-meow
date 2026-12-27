@@ -76,6 +76,7 @@ export default function CustomerTrackingScreen() {
             />
             {errorMessage ? (
               <View
+                accessible
                 style={customerStyles.errorBox}
                 accessibilityRole="alert"
                 accessibilityLiveRegion="polite">

@@ -192,8 +192,14 @@ export async function signInInternal(params: SignInParams): Promise<ApiResponse<
 
     if (error || !data.session || !data.user) {
       const status = error?.status ?? 401;
+      const normalizedMessage = error?.message.toLowerCase() ?? '';
       const isNetworkFailure =
-        status === 0 || Boolean(error?.message.toLowerCase().includes('fetch'));
+        status === 0 ||
+        error?.name === 'AbortError' ||
+        normalizedMessage.includes('fetch') ||
+        normalizedMessage.includes('timeout') ||
+        normalizedMessage.includes('abort') ||
+        normalizedMessage.includes('network');
       console.warn('[authService.signInInternal]', `Login ditolak (status ${status})`);
       return {
         ok: false,
