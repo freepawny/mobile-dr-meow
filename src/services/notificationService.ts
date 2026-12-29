@@ -4,6 +4,7 @@
  */
 
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import {
   AndroidImportance,
   IosAuthorizationStatus,
@@ -36,7 +37,8 @@ export function configureNotificationHandler(): void {
  * @returns Promise yang selesai setelah kanal dikonfigurasi.
  */
 export async function ensureBookingNotificationChannel(): Promise<void> {
-  if (Platform.OS !== 'android') {
+  // Hindari memanggil native channel manager di Expo Go Android (terkena bug NPE SDK 58 #53907)
+  if (Platform.OS !== 'android' || Constants.appOwnership === 'expo') {
     return;
   }
   try {
