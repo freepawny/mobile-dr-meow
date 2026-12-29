@@ -181,7 +181,8 @@ export function useGuestBookingForm(onCreated: (bookingCode: string) => void): G
         return;
       }
 
-      await notifyBookingCreated(result.data);
+      // Kirim notifikasi secara background (non-blocking) agar tidak menghambat navigasi
+      void notifyBookingCreated(result.data);
       if (!isMountedRef.current) {
         return;
       }

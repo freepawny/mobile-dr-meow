@@ -166,7 +166,13 @@ export async function createGuestBooking(
 
   const result = await apiPost<unknown>('/rest/v1/rpc/create_guest_booking', rpcPayload, { signal });
   if (!result.ok) {
-    console.error('[bookingService.createGuestBooking]', result.error.message);
+    // Tingkatkan pesan error NETWORK_ERROR agar tidak menyalahkan koneksi internet
+    // saat sebenarnya hostname/resolusi server bermasalah
+    if (result.error?.code === 'NETWORK_ERROR') {
+      console.warn('[bookingService.createGuestBooking]', result.error.message, '— kemungkinan: konfigurasi server / hostname salah');
+    } else {
+      console.error('[bookingService.createGuestBooking]', result.error.message);
+    }
     return result;
   }
 
@@ -213,7 +219,12 @@ export async function getBookingByCode(
     { signal }
   );
   if (!result.ok) {
-    console.error('[bookingService.getBookingByCode]', result.error.message);
+    // Tingkatkan pesan error NETWORK_ERROR agar tidak menyalahkan koneksi internet
+    if (result.error?.code === 'NETWORK_ERROR') {
+      console.warn('[bookingService.getBookingByCode]', result.error.message, '— kemungkinan: konfigurasi server / hostname salah');
+    } else {
+      console.error('[bookingService.getBookingByCode]', result.error.message);
+    }
     return result;
   }
 
