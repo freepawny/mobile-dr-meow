@@ -7,6 +7,7 @@
 export const STORAGE_KEYS = {
   LAST_BOOKING_CODE: '@drmeoww/last_booking_code',
   PENDING_TASK_UPDATES: '@drmeoww/pending_task_updates',
+  HAS_SEEN_WELCOME: '@drmeoww/has_seen_welcome',
 } as const;
 
 /** Kunci penyimpanan terenkripsi untuk expo-secure-store. */

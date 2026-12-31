@@ -1,5 +1,5 @@
 /**
- * @file Komponen tombol aksi bersama dengan ikon opsional, target sentuh >= 44/48 dp, dan aksesibilitas native.
+ * @file Komponen tombol aksi bersama dengan varian Sky/Obsidian/Soft/Outline/Danger dan aksesibilitas native.
  * @layer Components
  */
 
@@ -10,7 +10,7 @@ import { COLORS } from '@/constants/theme';
 import { commonStyles } from '@/styles/commonStyles';
 
 /** Varian tampilan tombol yang didukung secara konsisten di seluruh aplikasi. */
-export type AppButtonVariant = 'primary' | 'outline' | 'danger';
+export type AppButtonVariant = 'primary' | 'dark' | 'soft' | 'outline' | 'danger';
 
 /** Nama ikon vektor Ionicons yang valid. */
 export type AppIconName = ComponentProps<typeof Ionicons>['name'];
@@ -49,23 +49,40 @@ export function AppButton({
   const isDisabled = disabled || loading;
 
   const containerStyle =
-    variant === 'primary'
-      ? commonStyles.primaryButton
-      : variant === 'danger'
-        ? commonStyles.dangerButton
-        : commonStyles.outlineButton;
+    variant === 'dark'
+      ? commonStyles.darkButton
+      : variant === 'soft'
+        ? commonStyles.softButton
+        : variant === 'danger'
+          ? commonStyles.dangerButton
+          : variant === 'outline'
+            ? commonStyles.outlineButton
+            : commonStyles.primaryButton;
 
   const labelStyle =
-    variant === 'outline' ? commonStyles.outlineButtonText : commonStyles.primaryButtonText;
+    variant === 'soft'
+      ? commonStyles.softButtonText
+      : variant === 'outline'
+        ? commonStyles.outlineButtonText
+        : commonStyles.primaryButtonText;
 
-  const contentColor = variant === 'outline' ? COLORS.primary : COLORS.textInverse;
+  const contentColor =
+    variant === 'soft'
+      ? COLORS.primary
+      : variant === 'outline'
+        ? COLORS.textPrimary
+        : COLORS.textInverse;
 
   return (
     <Pressable
       testID={testID}
       style={({ pressed }) => [
         containerStyle,
-        isDisabled ? commonStyles.disabledControl : pressed ? { opacity: 0.85 } : null,
+        isDisabled
+          ? commonStyles.disabledControl
+          : pressed
+            ? { opacity: 0.9, transform: [{ scale: 0.97 }] }
+            : null,
       ]}
       disabled={isDisabled}
       accessibilityRole="button"

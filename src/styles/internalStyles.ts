@@ -1,17 +1,17 @@
 /**
- * @file StyleSheet modular untuk layar operasional internal (selaras dengan style web DR. MEOWW).
+ * @file StyleSheet modular untuk layar portal internal (SCR-04, SCR-05, SCR-06).
  * @layer Styles
  */
 
 import { StyleSheet } from 'react-native';
 import { COLORS, RADIUS, SHADOWS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '@/constants/theme';
 
-/** Style modern untuk layar login dan operasional internal. */
+/** Style modern untuk login, daftar tugas cabang, dan detail tugas role-adaptive. */
 export const internalStyles = StyleSheet.create({
   listContent: {
     padding: SPACING.base,
-    paddingBottom: SPACING.xl,
-    gap: SPACING.base,
+    paddingBottom: 108,
+    gap: SPACING.md,
     flexGrow: 1,
   },
   actionRow: {
@@ -23,37 +23,79 @@ export const internalStyles = StyleSheet.create({
     flex: 1,
     minWidth: TOUCH_TARGET.MIN_SIZE,
   },
-  photoPreview: {
-    width: '100%',
-    height: 220,
+  taskCard: {
+    backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surfaceSubtle,
+    padding: SPACING.base,
+    gap: SPACING.sm,
+    ...SHADOWS.card,
   },
-  branchRow: {
+  taskCardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: SPACING.sm,
   },
-  branchOption: {
-    minHeight: TOUCH_TARGET.MIN_SIZE,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
+  taskTitleRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  taskCatName: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  taskCode: {
+    fontSize: TYPOGRAPHY.xs,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  taskMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  taskMetaText: {
+    fontSize: TYPOGRAPHY.xs,
+    color: COLORS.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  filterChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  filterChip: {
+    minHeight: TOUCH_TARGET.MIN_SIZE - 4,
     paddingHorizontal: 14,
-    paddingVertical: SPACING.md,
-    justifyContent: 'center',
+    borderRadius: RADIUS.full,
     backgroundColor: COLORS.surface,
-    ...SHADOWS.soft,
+    borderWidth: 1.5,
+    borderColor: COLORS.hairline,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  branchOptionActive: {
-    borderColor: COLORS.primaryHover,
-    borderWidth: 2,
-    backgroundColor: COLORS.primarySurface,
+  filterChipActive: {
+    backgroundColor: COLORS.primarySurfaceStrong,
+    borderColor: COLORS.primary,
   },
-  branchTextActive: {
-    fontSize: TYPOGRAPHY.base,
+  filterChipText: {
+    fontSize: TYPOGRAPHY.xs,
     fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  filterChipTextActive: {
     color: COLORS.primary,
+  },
+  photoPreview: {
+    width: '100%',
+    height: 210,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.surfaceSubtle,
   },
   switchRow: {
     minHeight: TOUCH_TARGET.MIN_SIZE,
@@ -68,11 +110,13 @@ export const internalStyles = StyleSheet.create({
     borderColor: COLORS.status.dangerBorder,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
+    gap: SPACING.xs,
   },
   dangerBoxText: {
-    fontSize: TYPOGRAPHY.sm,
+    fontSize: TYPOGRAPHY.xs + 0.5,
     fontWeight: '600',
     color: COLORS.status.dangerText,
+    lineHeight: 18,
   },
   warningBox: {
     backgroundColor: COLORS.status.warningSurface,
@@ -80,11 +124,13 @@ export const internalStyles = StyleSheet.create({
     borderColor: COLORS.status.warningBorder,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
+    gap: SPACING.xs,
   },
   warningBoxText: {
-    fontSize: TYPOGRAPHY.sm,
-    fontWeight: '600',
+    fontSize: TYPOGRAPHY.xs + 0.5,
+    fontWeight: '700',
     color: COLORS.status.warningText,
+    lineHeight: 18,
   },
   successBox: {
     backgroundColor: COLORS.status.normalSurface,
@@ -94,8 +140,27 @@ export const internalStyles = StyleSheet.create({
     padding: SPACING.md,
   },
   successBoxText: {
-    fontSize: TYPOGRAPHY.sm,
-    fontWeight: '600',
+    fontSize: TYPOGRAPHY.xs + 0.5,
+    fontWeight: '700',
     color: COLORS.status.normalText,
+  },
+  infoBox: {
+    backgroundColor: COLORS.status.infoSurface,
+    borderWidth: 1,
+    borderColor: COLORS.status.infoBorder,
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+  },
+  infoBoxText: {
+    fontSize: TYPOGRAPHY.xs + 0.5,
+    fontWeight: '600',
+    color: COLORS.status.infoText,
+    lineHeight: 18,
+  },
+  summaryHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
   },
 });

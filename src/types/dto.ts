@@ -134,3 +134,11 @@ export interface ApiError {
 export type ApiResponse<T> =
   | { ok: true; data: T }
   | { ok: false; error: ApiError };
+
+/** Satu item pilihan tanggal mendatang pada pemilih jadwal horizontal. */
+export interface UpcomingDateOption {
+  iso: string;
+  dayLabel: string;
+  dayNumber: string;
+  isFriday: boolean;
+}

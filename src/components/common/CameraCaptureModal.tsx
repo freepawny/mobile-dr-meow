@@ -1,5 +1,5 @@
 /**
- * @file Modal kamera layar penuh untuk foto bukti dengan indikator kestabilan perangkat.
+ * @file Modal kamera layar penuh bertema dark viewfinder dengan indikator kestabilan perangkat.
  * @layer Components
  */
 
@@ -31,9 +31,7 @@ export function CameraCaptureModal({
 }: CameraCaptureModalProps) {
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
-  const [isForeground, setIsForeground] = useState<boolean>(
-    AppState.currentState === 'active'
-  );
+  const [isForeground, setIsForeground] = useState<boolean>(AppState.currentState === 'active');
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isCameraReady, setIsCameraReady] = useState<boolean>(false);
@@ -139,9 +137,9 @@ export function CameraCaptureModal({
       animationType="slide"
       presentationStyle="fullScreen"
       onRequestClose={handleClose}>
-      <SafeAreaView style={commonStyles.cameraModalContainer}>
+      <SafeAreaView style={commonStyles.cameraModalContainer} edges={['top', 'bottom']}>
         <View style={commonStyles.cameraModalHeader}>
-          <Text style={commonStyles.sectionTitle} accessibilityRole="header" allowFontScaling>
+          <Text style={commonStyles.cameraHeaderTitle} accessibilityRole="header" allowFontScaling>
             Ambil Foto Bukti
           </Text>
           <Pressable
@@ -150,8 +148,8 @@ export function CameraCaptureModal({
             accessibilityState={{ disabled: isCapturing }}
             disabled={isCapturing}
             onPress={handleClose}
-            style={commonStyles.outlineButton}>
-            <Text style={commonStyles.outlineButtonText} allowFontScaling>
+            style={commonStyles.cameraCloseBtn}>
+            <Text style={commonStyles.cameraCloseText} allowFontScaling>
               Tutup
             </Text>
           </Pressable>
@@ -168,11 +166,11 @@ export function CameraCaptureModal({
             />
           ) : permission === null ? (
             <View style={commonStyles.cameraMessageBox}>
-              <ActivityIndicator accessibilityLabel="Memuat izin kamera" color={COLORS.primary} />
+              <ActivityIndicator accessibilityLabel="Memuat izin kamera" color={COLORS.primaryLight} />
             </View>
           ) : !permission.granted && cameraError === null ? (
             <View style={commonStyles.cameraMessageBox}>
-              <Text style={commonStyles.bodyText} allowFontScaling>
+              <Text style={commonStyles.cameraMessageText} allowFontScaling>
                 Izin kamera diperlukan untuk mengambil foto langsung.
               </Text>
               <Pressable
@@ -189,21 +187,29 @@ export function CameraCaptureModal({
             </View>
           ) : (
             <View style={commonStyles.cameraMessageBox}>
-              <Text style={commonStyles.bodyText} allowFontScaling>
+              <Text style={commonStyles.cameraMessageText} allowFontScaling>
                 {isForeground
                   ? 'Kamera siap digunakan saat tersedia.'
                   : 'Kamera dijeda saat aplikasi di latar belakang.'}
               </Text>
             </View>
           )}
+
+          <View
+            style={[
+              commonStyles.cameraStabilityPill,
+              !stability.isStable ? commonStyles.cameraStabilityPillUnstable : null,
+            ]}
+            accessibilityLiveRegion="polite">
+            <Text style={commonStyles.cameraStabilityText} allowFontScaling>
+              {stability.isStable ? 'Ponsel stabil' : 'Tahan ponsel agar tetap stabil'}
+            </Text>
+          </View>
         </View>
 
         <View style={commonStyles.cameraControls}>
-          <Text accessibilityLiveRegion="polite" style={commonStyles.bodyText} allowFontScaling>
-            {stability.isStable ? 'Ponsel stabil' : 'Tahan ponsel agar tetap stabil'}
-          </Text>
           {stability.errorMessage ? (
-            <Text accessibilityLiveRegion="polite" style={commonStyles.secondaryText} allowFontScaling>
+            <Text accessibilityLiveRegion="polite" style={commonStyles.cameraMessageText} allowFontScaling>
               {stability.errorMessage}
             </Text>
           ) : null}
@@ -238,8 +244,8 @@ export function CameraCaptureModal({
             accessibilityState={{ disabled: isCapturing, busy: isCapturing }}
             disabled={isCapturing}
             onPress={() => void selectMockPhoto()}
-            style={commonStyles.outlineButton}>
-            <Text style={commonStyles.outlineButtonText} allowFontScaling>
+            style={commonStyles.cameraMockBtn}>
+            <Text style={commonStyles.cameraMockText} allowFontScaling>
               Pilih Foto Simulasi
             </Text>
           </Pressable>

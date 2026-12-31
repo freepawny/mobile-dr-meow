@@ -1,9 +1,9 @@
 /**
- * @file Design token tunggal (diselaraskan dengan style web DR. MEOWW: Sky Blue + Warm Grey) dengan kontras WCAG 2.1 AA.
+ * @file Design token tunggal DR. MEOWW Mobile (Sky Blue + Obsidian CTA + Soft Surface, WCAG 2.1 AA).
  * @layer Constants
  */
 
-/** Palet warna resmi DR. MEOWW Mobile (selaras dengan tema web). */
+/** Palet warna resmi DR. MEOWW Mobile selaras dengan prototipe UI/UX baru. */
 export const COLORS = {
   primary: '#236C98',
   primaryLight: '#3AB4FE',
@@ -11,28 +11,43 @@ export const COLORS = {
   primarySurface: '#EDF8FF',
   primarySurfaceStrong: '#D8F0FF',
   primaryBorder: '#B0E1FF',
-  background: '#F9FAFB',
+  ctaDark: '#111827',
+  ctaDarkPressed: '#1E293B',
+  heroSkyStart: '#0D8CFF',
+  heroSkyMid: '#4FB6FF',
+  heroSkyEnd: '#E1F3FF',
+  glassStart: '#106298',
+  glassMid: '#2C9ADB',
+  glassEnd: '#7DD3FC',
+  sunriseStart: '#F0F9FF',
+  sunriseMid: '#FFF7ED',
+  background: '#F5F7FA',
   surface: '#FFFFFF',
-  surfaceSubtle: '#F3F4F6',
-  textPrimary: '#131927',
-  textSecondary: '#4D5461',
-  textMuted: '#6D717F',
+  surfaceSubtle: '#F1F4F8',
+  textPrimary: '#0F172A',
+  textSecondary: '#475569',
+  textMuted: '#64748B',
   textInverse: '#FFFFFF',
   border: '#E5E7EA',
-  borderStrong: '#D2D5DB',
+  borderStrong: '#CBD5E1',
+  hairline: 'rgba(15, 23, 42, 0.08)',
+  hairlineStrong: 'rgba(15, 23, 42, 0.14)',
+  overlayDark: 'rgba(15, 23, 42, 0.36)',
+  cameraBg: '#0B111B',
+  cameraViewfinderBg: '#101A28',
   status: {
-    normalText: '#256533',
-    normalSurface: '#ECF8EF',
-    normalBorder: '#A9DEB4',
-    warningText: '#8C5E00',
-    warningSurface: '#FFF7E6',
-    warningBorder: '#FFD88A',
-    dangerText: '#A9302D',
-    dangerSurface: '#FDECEC',
-    dangerBorder: '#F7A9A7',
-    infoText: '#006AB5',
-    infoSurface: '#E6F4FF',
-    infoBorder: '#8ACEFF',
+    normalText: '#166534',
+    normalSurface: '#ECFDF3',
+    normalBorder: '#A7F3D0',
+    warningText: '#92400E',
+    warningSurface: '#FFFBEB',
+    warningBorder: '#FDE68A',
+    dangerText: '#B91C1C',
+    dangerSurface: '#FEF2F2',
+    dangerBorder: '#FECACA',
+    infoText: '#075985',
+    infoSurface: '#E0F2FE',
+    infoBorder: '#BAE6FD',
   },
 } as const;
 
@@ -43,7 +58,7 @@ export const TOUCH_TARGET = {
   MIN_GAP: 8,
 } as const;
 
-/** Skala jarak antar komponen dan padding layar. */
+/** Skala jarak antar komponen dan padding layar (grid 4pt). */
 export const SPACING = {
   xs: 4,
   sm: 8,
@@ -53,12 +68,12 @@ export const SPACING = {
   xl: 32,
 } as const;
 
-/** Skala radius sudut komponen (selaras dengan web: soft & rounded). */
+/** Skala radius sudut komponen (soft & rounded). */
 export const RADIUS = {
-  sm: 6,
-  md: 10,
-  lg: 18,
-  xl: 24,
+  sm: 8,
+  md: 14,
+  lg: 20,
+  xl: 26,
   full: 9999,
 } as const;
 
@@ -69,26 +84,49 @@ export const TYPOGRAPHY = {
   base: 16,
   lg: 18,
   xl: 24,
+  xxl: 28,
+  display: 38,
 } as const;
 
-/** Token bayangan lembut (elevation) selaras dengan --shadow-* pada web. */
+/** Token bayangan lembut (elevation) iOS/Android yang terkendali. */
 export const SHADOWS = {
   card: {
-    shadowColor: '#131927',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.055,
+    shadowRadius: 16,
     elevation: 2,
   },
   button: {
     shadowColor: '#236C98',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
     elevation: 2,
   },
+  ctaDark: {
+    shadowColor: '#111827',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 3,
+  },
+  dock: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 24,
+    elevation: 6,
+  },
+  glass: {
+    shadowColor: '#236C98',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.22,
+    shadowRadius: 22,
+    elevation: 5,
+  },
   soft: {
-    shadowColor: '#131927',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,

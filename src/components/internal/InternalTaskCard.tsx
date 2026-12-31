@@ -1,14 +1,16 @@
 /**
- * @file Kartu ringkasan satu tugas cabang dengan aksi detail, telepon, dan WhatsApp (SCR-05).
+ * @file Kartu ringkasan satu tugas cabang dengan badge status, telepon, dan WhatsApp (SCR-05).
  * @layer Components
  */
 
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { AppButton } from '@/components/common/AppButton';
+import { GROOMING_SHORT_LABELS, SERVICE_METHOD_LABELS } from '@/constants/customerOptions';
 import { useTelephony } from '@/hooks/useTelephony';
 import { commonStyles } from '@/styles/commonStyles';
 import { internalStyles } from '@/styles/internalStyles';
 import type { InternalTaskDTO } from '@/types';
+import { isTempNormal } from '@/utils/businessLogic';
 
 /** Properti input untuk kartu tugas cabang pada SCR-05. */
 export interface InternalTaskCardProps {
@@ -23,36 +25,66 @@ export interface InternalTaskCardProps {
  */
 export function InternalTaskCard({ task, onOpenDetail }: InternalTaskCardProps) {
   const { dialPhone, sendWhatsApp } = useTelephony();
+  const hasTempAlert = typeof task.temperatureC === 'number' && !isTempNormal(task.temperatureC);
+  const badgeStyle =
+    task.groomingStatus === 'ready'
+      ? commonStyles.pillOk
+      : hasTempAlert
+        ? commonStyles.pillWarn
+        : commonStyles.pillInfo;
+  const badgeTextStyle =
+    task.groomingStatus === 'ready'
+      ? commonStyles.pillTextOk
+      : hasTempAlert
+        ? commonStyles.pillTextWarn
+        : commonStyles.pillTextInfo;
 
   return (
-    <View style={commonStyles.card}>
-      <Text style={commonStyles.sectionTitle} allowFontScaling>
-        {task.bookingCode}
-      </Text>
-      <Text style={commonStyles.bodyText} allowFontScaling>
-        Nama kucing: {task.catName}
-      </Text>
-      <Text style={commonStyles.secondaryText} allowFontScaling>
-        Pelanggan: {task.customerName} · {task.customerPhone}
-      </Text>
-      <Text style={commonStyles.secondaryText} allowFontScaling>
-        Jadwal: {task.bookingDate}, {task.timeSlot}
-      </Text>
-      <Text style={commonStyles.secondaryText} allowFontScaling>
-        Status grooming: {task.groomingStatus}
-        {task.dispatchStatus ? ` · Pengiriman: ${task.dispatchStatus}` : ''}
-      </Text>
-      <AppButton
-        label="Buka Detail Tugas"
-        variant="outline"
-        accessibilityLabel={`Buka tugas booking ${task.bookingCode}, ${task.catName}`}
-        onPress={() => onOpenDetail(task.id)}
-      />
+    <Pressable
+      onPress={() => onOpenDetail(task.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`Buka tugas booking ${task.bookingCode}, ${task.catName}`}
+      style={internalStyles.taskCard}>
+      <View style={internalStyles.taskCardHead}>
+        <View style={internalStyles.taskTitleRow}>
+          <Text style={internalStyles.taskCatName} allowFontScaling>
+            {task.catName}
+          </Text>
+          <Text style={internalStyles.taskCode} allowFontScaling>
+            · {task.bookingCode}
+          </Text>
+        </View>
+        <View style={[commonStyles.pill, badgeStyle]}>
+          <Text style={badgeTextStyle}>{GROOMING_SHORT_LABELS[task.groomingStatus]}</Text>
+        </View>
+      </View>
+
+      <View style={internalStyles.taskMetaRow}>
+        <Text style={internalStyles.taskMetaText} allowFontScaling>
+          {task.customerName}
+        </Text>
+        <Text style={internalStyles.taskMetaText} allowFontScaling>
+          {task.timeSlot}
+        </Text>
+        <Text style={internalStyles.taskMetaText} allowFontScaling>
+          {SERVICE_METHOD_LABELS[task.serviceMethod]}
+        </Text>
+      </View>
+
+      {hasTempAlert ? (
+        <View style={[commonStyles.pill, commonStyles.pillWarn]}>
+          <Text style={commonStyles.pillTextWarn}>
+            Suhu {task.temperatureC?.toFixed(1)}°C · Perlu Perhatian
+          </Text>
+        </View>
+      ) : null}
+
       <View style={internalStyles.actionRow}>
         <View style={internalStyles.actionButtonFlex}>
           <AppButton
             label="Telepon"
-            variant="outline"
+            variant="soft"
+            leftIcon="call-outline"
             accessibilityLabel={`Telepon ${task.customerName}`}
             onPress={() => void dialPhone(task.customerPhone)}
           />
@@ -61,6 +93,7 @@ export function InternalTaskCard({ task, onOpenDetail }: InternalTaskCardProps) 
           <AppButton
             label="WhatsApp"
             variant="outline"
+            leftIcon="logo-whatsapp"
             accessibilityLabel={`WhatsApp ${task.customerName}`}
             onPress={() =>
               void sendWhatsApp(
@@ -71,6 +104,6 @@ export function InternalTaskCard({ task, onOpenDetail }: InternalTaskCardProps) 
           />
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
