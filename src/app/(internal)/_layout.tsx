@@ -19,7 +19,7 @@ export default function InternalLayout() {
 
   if (isChecking) {
     return (
-      <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
+      <SafeAreaView style={commonStyles.screen} edges={['top', 'bottom']}>
         <View
           style={[commonStyles.screen, commonStyles.centered]}
           accessibilityLabel="Memverifikasi akses portal internal">
@@ -34,12 +34,7 @@ export default function InternalLayout() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: COLORS.primary },
-        headerTintColor: COLORS.textInverse,
-        headerTitleStyle: { fontWeight: '600' },
-      }}>
+    <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="login" options={{ title: 'Portal Internal DR. MEOWW' }} />
       <Stack.Screen name="index" options={{ title: 'Daftar Tugas Cabang' }} />
       <Stack.Screen name="task/[id]" options={{ title: 'Detail Tugas' }} />

@@ -1,11 +1,12 @@
 /**
- * @file Blok operasional role Driver pada layar SCR-06 (kontak pelanggan, koordinat, dan status antar-jemput).
+ * @file Blok operasional role Driver pada layar SCR-06 (kontak, koordinat, dan status kurir).
  * @layer Components
  */
 
 import { Text, View } from 'react-native';
 import { AppButton } from '@/components/common/AppButton';
 import { AppTextInput } from '@/components/common/AppTextInput';
+import { DISPATCH_STATUS_LABELS } from '@/constants/customerOptions';
 import { useTelephony } from '@/hooks/useTelephony';
 import { commonStyles } from '@/styles/commonStyles';
 import { internalStyles } from '@/styles/internalStyles';
@@ -37,16 +38,22 @@ export function DriverTaskSection({
   onAdvanceStatus,
 }: DriverTaskSectionProps) {
   const { dialPhone, sendWhatsApp } = useTelephony();
+  const currentDispatch = task.dispatchStatus ?? 'assigned';
 
   return (
     <View style={commonStyles.card}>
-      <Text style={commonStyles.sectionTitle} accessibilityRole="header" allowFontScaling>
-        Pengantaran / Penjemputan
-      </Text>
+      <View style={internalStyles.summaryHeaderRow}>
+        <Text style={commonStyles.sectionTitle} accessibilityRole="header" allowFontScaling>
+          Pengantaran / Penjemputan
+        </Text>
+        <View style={[commonStyles.pill, commonStyles.pillInfo]}>
+          <Text style={commonStyles.pillTextInfo}>{DISPATCH_STATUS_LABELS[currentDispatch]}</Text>
+        </View>
+      </View>
       <Text style={commonStyles.bodyText} allowFontScaling>
         Pelanggan: {task.customerName}
       </Text>
-      <Text style={commonStyles.bodyText} allowFontScaling>
+      <Text style={commonStyles.secondaryText} allowFontScaling>
         Telepon: {task.customerPhone}
       </Text>
       {task.pickupCoordinates ? (
@@ -54,14 +61,13 @@ export function DriverTaskSection({
           Lokasi: {task.pickupCoordinates.latitude}, {task.pickupCoordinates.longitude}
         </Text>
       ) : null}
-      <Text style={commonStyles.bodyText} allowFontScaling>
-        Status: {task.dispatchStatus ?? 'assigned'}
-      </Text>
+
       <View style={internalStyles.actionRow}>
         <View style={internalStyles.actionButtonFlex}>
           <AppButton
             label="Telepon"
-            variant="outline"
+            variant="soft"
+            leftIcon="call-outline"
             accessibilityLabel={`Telepon pelanggan ${task.customerName}`}
             onPress={() => void dialPhone(task.customerPhone)}
           />
@@ -69,7 +75,8 @@ export function DriverTaskSection({
         <View style={internalStyles.actionButtonFlex}>
           <AppButton
             label="WhatsApp"
-            variant="outline"
+            variant="primary"
+            leftIcon="logo-whatsapp"
             accessibilityLabel={`WhatsApp pelanggan ${task.customerName}`}
             onPress={() =>
               void sendWhatsApp(
@@ -80,6 +87,7 @@ export function DriverTaskSection({
           />
         </View>
       </View>
+
       <AppTextInput
         label="Catatan Serah-Terima (Opsional)"
         value={notesInput}
@@ -89,18 +97,22 @@ export function DriverTaskSection({
         placeholder="Catatan kondisi pengantaran atau alamat"
         accessibilityLabel="Catatan serah terima"
       />
+
       {driverTaskEligible && nextDispatchStatus ? (
         <AppButton
-          label={`Lanjutkan: ${nextDispatchStatus}`}
+          label={`Lanjutkan: ${DISPATCH_STATUS_LABELS[nextDispatchStatus]}`}
+          variant="dark"
           accessibilityLabel={`Ubah status pengiriman ke ${nextDispatchStatus}`}
           loading={isSubmitting}
           disabled={isSubmitting}
           onPress={() => onAdvanceStatus(nextDispatchStatus)}
         />
       ) : (
-        <Text style={commonStyles.secondaryText} allowFontScaling>
-          Tugas ini tidak memiliki aksi pengantaran untuk driver.
-        </Text>
+        <View style={internalStyles.infoBox}>
+          <Text style={internalStyles.infoBoxText} allowFontScaling>
+            Tugas ini tidak memiliki aksi pengantaran untuk driver.
+          </Text>
+        </View>
       )}
     </View>
   );

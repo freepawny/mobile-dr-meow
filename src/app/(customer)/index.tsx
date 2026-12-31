@@ -1,136 +1,149 @@
 /**
- * @file Layar SCR-01 (Home & Katalog Layanan) untuk Customer/Guest.
+ * @file Layar SCR-01 (Beranda Hub) dengan micro-strip, frosted pass, bento ring & sheet cepat (Refs 01 & 02).
  * @layer App
  */
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppButton } from '@/components/common/AppButton';
-import { GroomingCatalogCard } from '@/components/customer/GroomingCatalogCard';
+import { BranchContactSheet } from '@/components/customer/BranchContactSheet';
+import { HomeActiveBookingPass } from '@/components/customer/HomeActiveBookingPass';
+import { HomeBentoSection } from '@/components/customer/HomeBentoSection';
+import { LbsQuickEstimatorSheet } from '@/components/customer/LbsQuickEstimatorSheet';
 import { OperationalBranchesCard } from '@/components/customer/OperationalBranchesCard';
 import { TIME_SLOTS } from '@/constants/businessRules';
 import { COLORS } from '@/constants/theme';
 import { useCustomerHome } from '@/hooks/useCustomerHome';
 import { commonStyles } from '@/styles/commonStyles';
 import { customerStyles } from '@/styles/customerStyles';
+import type { BranchId, LbsSimulationPointId } from '@/types';
 
 /**
- * Layar beranda publik DR. MEOWW: katalog paket, info cabang, dan pintasan booking.
- * @returns Tampilan SCR-01 berbasis komponen dan ikon aksesibel React Native.
+ * Layar beranda publik DR. MEOWW Mobile bergaya modern Sky Blue + Bento + Liquid Glass.
+ * @returns Tampilan SCR-01 yang aksesibel dan responsif.
  */
 export default function CustomerHomeScreen() {
-  const { lastBookingCode } = useCustomerHome();
+  const { lastBookingCode, lastBooking, isTodayFriday } = useCustomerHome();
+  const [isLbsOpen, setIsLbsOpen] = useState(false);
+  const [isContactOpen, setIsContactOpen] = useState(false);
+
+  const handleTrackPress = (code?: string) => {
+    if (code) {
+      router.push({ pathname: '/(customer)/tracking', params: { code } });
+      return;
+    }
+    router.push('/(customer)/tracking');
+  };
+
+  const handleUseLbsForBooking = (branchId: BranchId, simulationId: LbsSimulationPointId) => {
+    setIsLbsOpen(false);
+    router.push({
+      pathname: '/(customer)/booking',
+      params: { branchId, simulationId, serviceMethod: 'pick_up_delivery' },
+    });
+  };
 
   return (
-    <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={commonStyles.scrollContent}>
-        <View style={customerStyles.heroCard}>
-          <View style={customerStyles.heroHeaderRow}>
-            <View
-              style={customerStyles.heroIconBadge}
-              accessible={false}
-              importantForAccessibility="no-hide-descendants">
-              <Ionicons name="paw" size={26} color={COLORS.textInverse} />
-            </View>
-            <View style={customerStyles.heroTextBlock}>
-              <Text style={commonStyles.title} accessibilityRole="header" allowFontScaling>
-                DR. MEOWW Mobile
-              </Text>
-              <Text style={commonStyles.secondaryText} allowFontScaling>
-                Cat Grooming, Daycare &amp; Health Care Services
-              </Text>
-            </View>
-          </View>
-          <View style={customerStyles.metaNoteRow}>
-            <Ionicons
-              name="time-outline"
-              size={16}
-              color={COLORS.primary}
-              accessible={false}
-              importantForAccessibility="no"
-            />
-            <Text style={commonStyles.secondaryText} allowFontScaling>
-              Kota Malang, 08.00 - 17.00 WIB (grooming &amp; kurir libur Jumat)
+    <SafeAreaView style={commonStyles.screen} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={commonStyles.scrollContent}
+        showsVerticalScrollIndicator={false}>
+        <View style={[commonStyles.topbar, { paddingHorizontal: 0, paddingBottom: 4 }]}>
+          <View style={commonStyles.topbarTitleGroup}>
+            <Text style={commonStyles.topbarTitle} accessibilityRole="header" allowFontScaling>
+              DR. MEOWW
+            </Text>
+            <Text style={commonStyles.topbarSubtitle} allowFontScaling>
+              Sukun &amp; Pakis · Kota Malang
             </Text>
           </View>
+          <Pressable
+            onPress={() => router.push('/(internal)/login')}
+            accessibilityRole="button"
+            accessibilityLabel="Buka portal masuk driver dan staf klinik"
+            style={commonStyles.portalChip}>
+            <Ionicons name="shield-checkmark-outline" size={15} color={COLORS.primary} />
+            <Text style={commonStyles.portalChipText}>Staf</Text>
+          </Pressable>
         </View>
 
-        {lastBookingCode ? (
-          <View style={commonStyles.card}>
-            <View style={customerStyles.sectionHeaderRow}>
-              <View
-                style={customerStyles.sectionIconBadge}
-                accessible={false}
-                importantForAccessibility="no-hide-descendants">
-                <Ionicons name="receipt-outline" size={18} color={COLORS.primary} />
-              </View>
-              <Text style={commonStyles.sectionTitle} accessibilityRole="header" allowFontScaling>
-                Lacak Booking Terakhir
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[customerStyles.microStripContent, { paddingHorizontal: 0 }]}>
+          <View style={customerStyles.microPill}>
+            <View
+              style={[
+                customerStyles.microIcon,
+                {
+                  backgroundColor: isTodayFriday
+                    ? COLORS.status.dangerSurface
+                    : COLORS.status.normalSurface,
+                },
+              ]}>
+              <Ionicons
+                name="time-outline"
+                size={14}
+                color={isTodayFriday ? COLORS.status.dangerText : COLORS.status.normalText}
+              />
+            </View>
+            <View>
+              <Text style={customerStyles.microLabel}>Operasional</Text>
+              <Text style={customerStyles.microValue}>
+                {isTodayFriday ? 'Libur Jumat' : 'Buka 08–17'}
               </Text>
             </View>
-            <Text style={commonStyles.bodyText} allowFontScaling>
-              Kode: {lastBookingCode}
-            </Text>
-            <AppButton
-              label="Lihat Status"
-              rightIcon="arrow-forward-outline"
-              onPress={() =>
-                router.push({
-                  pathname: '/(customer)/tracking',
-                  params: { code: lastBookingCode },
-                })
-              }
-              accessibilityLabel={`Lacak booking terakhir ${lastBookingCode}`}
-            />
           </View>
-        ) : null}
 
-        <GroomingCatalogCard />
+          <View style={customerStyles.microPill}>
+            <View style={[customerStyles.microIcon, { backgroundColor: COLORS.primarySurface }]}>
+              <Ionicons name="sparkles-outline" size={14} color={COLORS.primary} />
+            </View>
+            <View>
+              <Text style={customerStyles.microLabel}>Sesi Grooming</Text>
+              <Text style={customerStyles.microValue}>{TIME_SLOTS.length} Slot / Hari</Text>
+            </View>
+          </View>
+
+          <View style={customerStyles.microPill}>
+            <View style={[customerStyles.microIcon, { backgroundColor: COLORS.status.warningSurface }]}>
+              <Ionicons name="thermometer-outline" size={14} color={COLORS.status.warningText} />
+            </View>
+            <View>
+              <Text style={customerStyles.microLabel}>Suhu Normal</Text>
+              <Text style={customerStyles.microValue}>37.8–39.2°C</Text>
+            </View>
+          </View>
+        </ScrollView>
+
+        <HomeActiveBookingPass
+          lastBookingCode={lastBookingCode}
+          lastBooking={lastBooking}
+          onTrackPress={handleTrackPress}
+          onBookPress={() => router.push('/(customer)/booking')}
+        />
+
+        <HomeBentoSection
+          isTodayFriday={isTodayFriday}
+          onOpenLbsSheet={() => setIsLbsOpen(true)}
+          onOpenContactSheet={() => setIsContactOpen(true)}
+        />
 
         <OperationalBranchesCard />
-
-        <View style={commonStyles.card}>
-          <View style={customerStyles.sectionHeaderRow}>
-            <View
-              style={customerStyles.sectionIconBadge}
-              accessible={false}
-              importantForAccessibility="no-hide-descendants">
-              <Ionicons name="calendar-outline" size={18} color={COLORS.primary} />
-            </View>
-            <Text style={commonStyles.sectionTitle} accessibilityRole="header" allowFontScaling>
-              Reservasi
-            </Text>
-          </View>
-          <Text style={commonStyles.secondaryText} allowFontScaling>
-            Slot tersedia: {TIME_SLOTS.length} pilihan waktu (libur Jumat).
-          </Text>
-          <View style={customerStyles.buttonStack}>
-            <AppButton
-              label="Buat Reservasi"
-              leftIcon="add-circle-outline"
-              onPress={() => router.push('/(customer)/booking')}
-              accessibilityLabel="Buat reservasi grooming baru"
-            />
-            <AppButton
-              label="Lacak Booking"
-              variant="outline"
-              leftIcon="search-outline"
-              onPress={() => router.push('/(customer)/tracking')}
-              accessibilityLabel="Lacak booking dengan kode"
-            />
-          </View>
-        </View>
-
-        <AppButton
-          label="Portal Internal (Driver / Staf)"
-          variant="outline"
-          leftIcon="shield-checkmark-outline"
-          onPress={() => router.push('/(internal)/login')}
-          accessibilityLabel="Buka portal masuk driver dan staf klinik"
-        />
       </ScrollView>
+
+      <LbsQuickEstimatorSheet
+        visible={isLbsOpen}
+        onClose={() => setIsLbsOpen(false)}
+        onUseForBooking={handleUseLbsForBooking}
+      />
+
+      <BranchContactSheet
+        visible={isContactOpen}
+        onClose={() => setIsContactOpen(false)}
+      />
     </SafeAreaView>
   );
 }

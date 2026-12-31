@@ -1,13 +1,15 @@
 /**
- * @file Detail tugas internal dengan aksi role-adaptive, skrining klinis, dan foto bukti (SCR-06).
+ * @file Detail tugas internal role-adaptive dengan PrecisionDial suhu & modal kamera (SCR-06).
  * @layer App
  */
 
-import { useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   Text,
   View,
@@ -18,6 +20,8 @@ import { CameraCaptureModal } from '@/components/common/CameraCaptureModal';
 import { DriverTaskSection } from '@/components/internal/DriverTaskSection';
 import { StaffScreeningSection } from '@/components/internal/StaffScreeningSection';
 import { TaskPhotoCard } from '@/components/internal/TaskPhotoCard';
+import { BRANCHES } from '@/constants/businessRules';
+import { SERVICE_METHOD_LABELS } from '@/constants/customerOptions';
 import { COLORS } from '@/constants/theme';
 import { useInternalTaskDetail } from '@/hooks/useInternalTaskDetail';
 import { commonStyles } from '@/styles/commonStyles';
@@ -31,10 +35,18 @@ export default function InternalTaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const detail = useInternalTaskDetail(id);
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/(internal)');
+  };
+
   if (detail.isChecking || detail.isLoading) {
     return (
-      <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
-        <View style={commonStyles.card} accessibilityLabel="Memuat detail tugas">
+      <SafeAreaView style={commonStyles.screen} edges={['top', 'bottom']}>
+        <View style={[commonStyles.card, { margin: 16 }]} accessibilityLabel="Memuat detail tugas">
           <ActivityIndicator color={COLORS.primary} accessibilityLabel="Sedang memuat" />
           <Text style={commonStyles.secondaryText} allowFontScaling>
             Memuat detail tugas...
@@ -46,8 +58,8 @@ export default function InternalTaskDetailScreen() {
 
   if (!detail.isAuthorized || !detail.role) {
     return (
-      <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
-        <View style={commonStyles.card} accessibilityLiveRegion="polite">
+      <SafeAreaView style={commonStyles.screen} edges={['top', 'bottom']}>
+        <View style={[commonStyles.card, { margin: 16 }]} accessibilityLiveRegion="polite">
           <Text style={commonStyles.bodyText} allowFontScaling>
             Mengarahkan ke halaman login...
           </Text>
@@ -58,8 +70,8 @@ export default function InternalTaskDetailScreen() {
 
   if (!detail.task) {
     return (
-      <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
-        <View style={commonStyles.scrollContent}>
+      <SafeAreaView style={commonStyles.screen} edges={['top', 'bottom']}>
+        <View style={commonStyles.scrollContentNoDock}>
           <View style={commonStyles.card} accessibilityLiveRegion="polite">
             <Text style={commonStyles.title} accessibilityRole="header" allowFontScaling>
               {detail.errorMessage?.includes('tidak ditemukan')
@@ -83,17 +95,36 @@ export default function InternalTaskDetailScreen() {
   }
 
   return (
-    <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
+    <SafeAreaView style={commonStyles.screen} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         style={commonStyles.flexContainer}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
-          contentContainerStyle={commonStyles.scrollContent}
-          keyboardShouldPersistTaps="handled">
-          <Text style={commonStyles.title} accessibilityRole="header" allowFontScaling>
-            Detail Tugas {detail.task.bookingCode}
-          </Text>
+        <View style={commonStyles.topbar}>
+          <Pressable
+            onPress={handleBack}
+            accessibilityRole="button"
+            accessibilityLabel="Kembali ke daftar tugas"
+            style={commonStyles.circleIconBtn}>
+            <Ionicons name="chevron-back" size={20} color={COLORS.textPrimary} />
+          </Pressable>
+          <View style={commonStyles.topbarTitleGroup}>
+            <Text style={[commonStyles.topbarTitle, { fontSize: 18 }]} accessibilityRole="header">
+              Detail Tugas {detail.task.bookingCode}
+            </Text>
+            <Text style={commonStyles.topbarSubtitle}>
+              {detail.role === 'driver' ? 'Mode Driver Kurir' : 'Mode Staf Klinik'}
+            </Text>
+          </View>
+          <View style={[commonStyles.pill, commonStyles.pillInfo]}>
+            <Text style={commonStyles.pillTextInfo}>
+              {BRANCHES[detail.task.branchId].name.replace('Cabang ', '')}
+            </Text>
+          </View>
+        </View>
 
+        <ScrollView
+          contentContainerStyle={commonStyles.scrollContentNoDock}
+          keyboardShouldPersistTaps="handled">
           {detail.errorMessage ? (
             <View
               accessible
@@ -115,12 +146,21 @@ export default function InternalTaskDetailScreen() {
           ) : null}
 
           <View style={commonStyles.card}>
-            <Text style={commonStyles.sectionTitle} allowFontScaling>
-              {detail.task.catName}
-            </Text>
-            <Text style={commonStyles.secondaryText} allowFontScaling>
-              Jadwal: {detail.task.bookingDate}, {detail.task.timeSlot}
-            </Text>
+            <View style={internalStyles.summaryHeaderRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={commonStyles.sectionTitle} allowFontScaling>
+                  {detail.task.catName} ({detail.task.weightCategory.replace('_', '/')})
+                </Text>
+                <Text style={commonStyles.secondaryText} allowFontScaling>
+                  Jadwal: {detail.task.bookingDate}, {detail.task.timeSlot}
+                </Text>
+              </View>
+              <View style={[commonStyles.pill, commonStyles.pillInfo]}>
+                <Text style={commonStyles.pillTextInfo}>
+                  {SERVICE_METHOD_LABELS[detail.task.serviceMethod]}
+                </Text>
+              </View>
+            </View>
           </View>
 
           {detail.role === 'driver' ? (

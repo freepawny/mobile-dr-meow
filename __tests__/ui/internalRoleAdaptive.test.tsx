@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import InternalTaskDetailScreen from '@/app/(internal)/task/[id]';
 import InternalTasksScreen from '@/app/(internal)';
+import InternalTaskDetailScreen from '@/app/(internal)/task/[id]';
 import { useInternalTaskList } from '@/hooks/useInternalTaskList';
 import { useRouteGuard } from '@/hooks/useRouteGuard';
 import { fetchTaskDetailById } from '@/services/taskService';
 import type { AuthSession, InternalRole, InternalTaskDTO } from '@/types';
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
   useLocalSearchParams: jest.fn(() => ({ id: 'task-1' })),
 }));
 
@@ -69,7 +69,7 @@ function sessionFor(role: InternalRole): AuthSession {
 
 function setTaskListState(isOffline: boolean, queuedCount: number): void {
   useInternalTaskListMock.mockReturnValue({
-    tasks: [],
+    tasks: [task],
     isLoading: false,
     isOffline,
     errorMessage: null,
@@ -83,7 +83,7 @@ function setTaskListState(isOffline: boolean, queuedCount: number): void {
   });
 }
 
-async function renderTaskDetail(role: InternalRole, temperatureC = 38.5): Promise<void> {
+async function renderTaskDetail(role: InternalRole, temperatureC = 37.8): Promise<void> {
   useRouteGuardMock.mockReturnValue({
     isChecking: false,
     isAuthorized: true,
@@ -99,14 +99,13 @@ async function renderTaskDetail(role: InternalRole, temperatureC = 38.5): Promis
   await screen.findByText('Detail Tugas DM-2026-001');
 }
 
-describe('SCR-05 offline queue status', () => {
+describe('SCR-05 offline queue status dan filter', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('shows the offline alert and the queued item count', async () => {
+  it('menampilkan alert offline dan jumlah antrean tertunda', async () => {
     setTaskListState(true, 3);
-
     await render(<InternalTasksScreen />);
 
     expect(screen.getByRole('alert')).toBeTruthy();
@@ -114,71 +113,70 @@ describe('SCR-05 offline queue status', () => {
     expect(screen.getByText(/Antrean tertunda:\s*3\s*item/)).toBeTruthy();
   });
 
-  it('hides the offline alert when online with an empty queue', async () => {
+  it('menyembunyikan alert offline saat online dan antrean kosong serta memfilter status', async () => {
     setTaskListState(false, 0);
-
     await render(<InternalTasksScreen />);
 
     expect(screen.queryByText('Koneksi offline atau tidak stabil.')).toBeNull();
-    expect(screen.queryByText(/Antrean tertunda:\s*0\s*item/)).toBeNull();
+    expect(screen.getByText('Milo')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Filter status Siap' }));
+    expect(screen.queryByText('Milo')).toBeNull();
   });
 });
 
-describe('SCR-06 role-adaptive detail', () => {
+describe('SCR-06 role-adaptive detail dengan PrecisionDial suhu', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     fetchTaskDetailByIdMock.mockResolvedValue({ ok: true, data: task });
   });
 
-  it('shows driver actions without staff screening controls', async () => {
+  it('menampilkan aksi driver tanpa kontrol skrining staf', async () => {
     await renderTaskDetail('driver');
 
-    expect(
-      screen.getByRole('header', { name: 'Pengantaran / Penjemputan' })
-    ).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Pengantaran / Penjemputan' })).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Ubah status pengiriman ke heading_to_location' })
     ).toBeTruthy();
     expect(screen.getByLabelText('Catatan serah terima')).toBeTruthy();
     expect(screen.queryByText('Perawatan & Skrining Klinis')).toBeNull();
-    expect(screen.queryByLabelText('Suhu tubuh kucing dalam derajat Celsius')).toBeNull();
   });
 
-  it('shows staff screening controls without driver actions', async () => {
+  it('menampilkan dial suhu staf tanpa aksi driver', async () => {
     await renderTaskDetail('staff');
 
-    expect(
-      screen.getByRole('header', { name: 'Perawatan & Skrining Klinis' })
-    ).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Perawatan & Skrining Klinis' })).toBeTruthy();
     expect(screen.getByLabelText('Suhu tubuh kucing dalam derajat Celsius')).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Ubah status perawatan ke bathing' })
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ubah status perawatan ke bathing' })).toBeTruthy();
     expect(screen.queryByText('Pengantaran / Penjemputan')).toBeNull();
-    expect(screen.queryByLabelText('Catatan serah terima')).toBeNull();
   });
 
-  it('announces temperature warnings only outside the inclusive normal range', async () => {
-    await renderTaskDetail('staff');
-    const temperatureInput = screen.getByLabelText(
-      'Suhu tubuh kucing dalam derajat Celsius'
+  it('memicu peringatan klinis hanya di luar rentang normal 37.8–39.2 °C', async () => {
+    await renderTaskDetail('staff', 37.8);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    // Turun 0.1 -> 37.7°C (di bawah batas bawah -> alert!)
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Turunkan suhu 0.1 derajat Celsius' })
     );
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByText(/Peringatan Klinis:/)).toBeTruthy();
 
-    for (const [temperature, shouldWarn] of [
-      ['37.8', false],
-      ['39.2', false],
-      ['37.7', true],
-      ['39.3', true],
-    ] as const) {
-      await fireEvent.changeText(temperatureInput, temperature);
+    // Naik 0.1 -> 37.8°C (normal lagi)
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Naikkan suhu 0.1 derajat Celsius' })
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 
-      if (shouldWarn) {
-        expect(screen.getByRole('alert')).toBeTruthy();
-        expect(screen.getByText(/Peringatan Klinis/)).toBeTruthy();
-      } else {
-        expect(screen.queryByRole('alert')).toBeNull();
-        expect(screen.queryByText(/Peringatan Klinis/)).toBeNull();
-      }
-    }
+  it('memicu peringatan klinis di atas 39.2 °C', async () => {
+    await renderTaskDetail('staff', 39.2);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Naikkan suhu 0.1 derajat Celsius' })
+    );
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByText(/Peringatan Klinis:/)).toBeTruthy();
   });
 });

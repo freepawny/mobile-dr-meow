@@ -1,5 +1,5 @@
 /**
- * @file Entry gate aplikasi yang mengarahkan pengguna sesuai hasil validasi sesi cold start.
+ * @file Entry gate aplikasi yang mengarahkan pengguna sesuai sesi cold start dan status Welcome Hero.
  * @layer App
  */
 
@@ -7,16 +7,18 @@ import { Redirect } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { COLORS } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useWelcomeGate } from '@/hooks/useWelcomeGate';
 import { commonStyles } from '@/styles/commonStyles';
 
 /**
  * Layar gerbang masuk aplikasi saat cold start.
- * @returns Indikator loading sementara sesi diverifikasi, lalu Redirect ke alur internal, login, atau customer.
+ * @returns Indikator loading sementara sesi/welcome diverifikasi, lalu Redirect.
  */
 export default function EntryGateScreen() {
   const { session, isLoading, authError } = useAuth();
+  const { hasSeenWelcome, isCheckingWelcome } = useWelcomeGate();
 
-  if (isLoading) {
+  if (isLoading || isCheckingWelcome) {
     return (
       <View
         style={[commonStyles.screen, commonStyles.centered]}
@@ -32,6 +34,10 @@ export default function EntryGateScreen() {
 
   if (authError) {
     return <Redirect href="/(internal)/login" />;
+  }
+
+  if (!hasSeenWelcome) {
+    return <Redirect href="/(customer)/welcome" />;
   }
 
   return <Redirect href="/(customer)" />;

@@ -4,9 +4,10 @@
  */
 
 import { CLINICAL_TEMP_RANGE, DELIVERY_FEE_RULES } from '@/constants/businessRules';
-import type { GeoLocation } from '@/types';
+import type { GeoLocation, UpcomingDateOption, WeightCategory } from '@/types';
 
 const EARTH_RADIUS_KM = 6371;
+const SHORT_DAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as const;
 
 /**
  * Mengonversi sudut derajat ke radian.
@@ -107,4 +108,73 @@ export function normalizePhoneTo62(rawPhone: string): string {
     return `62${digits.slice(1)}`;
   }
   return `62${digits}`;
+}
+
+/**
+ * Memetakan berat badan kucing (kg) ke kategori tarif grooming resmi.
+ * @param weightKg Berat badan kucing dalam kilogram.
+ * @returns Kategori bobot (`XS`, `S`, `M_L`, atau `XL`).
+ */
+export function weightKgToCategory(weightKg: number): WeightCategory {
+  if (weightKg < 1.5) {
+    return 'XS';
+  }
+  if (weightKg < 2.0) {
+    return 'S';
+  }
+  if (weightKg <= 5.0) {
+    return 'M_L';
+  }
+  return 'XL';
+}
+
+/**
+ * Mengembalikan nilai berat tengah representatif (kg) dari kategori bobot.
+ * @param category Kategori bobot kucing.
+ * @returns Nilai berat dalam kilogram untuk inisialisasi dial.
+ */
+export function categoryToDefaultWeightKg(category: WeightCategory): number {
+  switch (category) {
+    case 'XS':
+      return 1.2;
+    case 'S':
+      return 1.8;
+    case 'M_L':
+      return 3.4;
+    case 'XL':
+      return 5.8;
+  }
+}
+
+/**
+ * Membentuk daftar tanggal mendatang beserta label hari Indonesia dan penanda hari Jumat libur.
+ * @param startDate Tanggal awal referensi (default: hari ini).
+ * @param count Jumlah hari berturut-turut yang dihasilkan (default: 7).
+ * @returns Daftar opsi tanggal terformat ISO `YYYY-MM-DD`.
+ */
+export function buildUpcomingBookingDates(
+  startDate: Date = new Date(),
+  count = 7
+): UpcomingDateOption[] {
+  const results: UpcomingDateOption[] = [];
+  const base = new Date(
+    Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate())
+  );
+
+  for (let offset = 0; offset < count; offset += 1) {
+    const current = new Date(base);
+    current.setUTCDate(base.getUTCDate() + offset);
+    const year = current.getUTCFullYear();
+    const month = String(current.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(current.getUTCDate()).padStart(2, '0');
+    const iso = `${year}-${month}-${day}`;
+    results.push({
+      iso,
+      dayLabel: SHORT_DAY_LABELS[current.getUTCDay()],
+      dayNumber: day,
+      isFriday: isFridayBlocked(iso),
+    });
+  }
+
+  return results;
 }

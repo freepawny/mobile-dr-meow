@@ -1,11 +1,11 @@
 /**
- * @file Daftar tugas operasional internal cabang untuk SCR-05.
+ * @file Layar SCR-05 (Daftar Tugas Cabang) dengan filter status, banner offline & sinkronisasi.
  * @layer App
  */
 
 import { router } from 'expo-router';
-import { useCallback } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/common/AppButton';
 import { InternalTaskCard } from '@/components/internal/InternalTaskCard';
@@ -15,11 +15,21 @@ import { commonStyles } from '@/styles/commonStyles';
 import { internalStyles } from '@/styles/internalStyles';
 import type { InternalTaskDTO } from '@/types';
 
+type TaskStatusFilter = 'all' | 'waiting' | 'process' | 'ready';
+
+const STATUS_FILTERS: readonly { id: TaskStatusFilter; label: string }[] = [
+  { id: 'all', label: 'Semua' },
+  { id: 'waiting', label: 'Menunggu' },
+  { id: 'process', label: 'Proses' },
+  { id: 'ready', label: 'Siap' },
+];
+
 /**
- * Menampilkan daftar tugas cabang terfilter RLS dengan banner offline, sinkronisasi, dan logout.
+ * Menampilkan daftar tugas cabang terfilter RLS dengan banner offline, filter chip, dan sinkronisasi.
  * @returns Layar SCR-05 yang aksesibel.
  */
 export default function InternalTasksScreen() {
+  const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>('all');
   const {
     tasks,
     isLoading,
@@ -34,6 +44,21 @@ export default function InternalTasksScreen() {
     handleLogout,
   } = useInternalTaskList();
 
+  const filteredTasks = useMemo(() => {
+    return tasks.filter((item) => {
+      if (statusFilter === 'waiting') {
+        return item.groomingStatus === 'waiting';
+      }
+      if (statusFilter === 'ready') {
+        return item.groomingStatus === 'ready';
+      }
+      if (statusFilter === 'process') {
+        return item.groomingStatus === 'bathing' || item.groomingStatus === 'drying_finishing';
+      }
+      return true;
+    });
+  }, [statusFilter, tasks]);
+
   const handleOpenDetail = useCallback((taskId: string) => {
     router.push({ pathname: '/(internal)/task/[id]', params: { id: taskId } });
   }, []);
@@ -46,10 +71,27 @@ export default function InternalTasksScreen() {
   );
 
   const listHeader = (
-    <View style={commonStyles.scrollContent}>
-      <Text style={commonStyles.title} accessibilityRole="header" allowFontScaling>
-        Daftar Tugas Cabang
-      </Text>
+    <View style={{ gap: 12 }}>
+      <View style={[commonStyles.topbar, { paddingHorizontal: 0, paddingBottom: 0 }]}>
+        <View style={commonStyles.topbarTitleGroup}>
+          <Text style={commonStyles.topbarTitle} accessibilityRole="header" allowFontScaling>
+            Daftar Tugas Cabang
+          </Text>
+          <Text style={commonStyles.topbarSubtitle} allowFontScaling>
+            {filteredTasks.length} tugas ditampilkan
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => void handleLogout()}
+          disabled={isLoggingOut}
+          accessibilityRole="button"
+          accessibilityLabel="Logout dari portal internal"
+          style={commonStyles.portalChip}>
+          <Text style={[commonStyles.portalChipText, { color: COLORS.status.dangerText }]}>
+            {isLoggingOut ? 'Keluar…' : 'Logout'}
+          </Text>
+        </Pressable>
+      </View>
 
       {isOffline || queuedCount > 0 ? (
         <View
@@ -65,6 +107,13 @@ export default function InternalTasksScreen() {
           <Text style={commonStyles.secondaryText} allowFontScaling>
             Antrean tertunda: {queuedCount} item
           </Text>
+          <AppButton
+            label="Sinkronkan Antrean"
+            variant="dark"
+            loading={isSyncing}
+            accessibilityLabel="Sinkronkan antrean tugas"
+            onPress={() => void handleSync()}
+          />
         </View>
       ) : null}
 
@@ -93,33 +142,39 @@ export default function InternalTasksScreen() {
         </Text>
       ) : null}
 
-      <View style={internalStyles.actionRow}>
-        <View style={internalStyles.actionButtonFlex}>
-          <AppButton
-            label="Sinkronkan Antrean"
-            loading={isSyncing}
-            accessibilityLabel="Sinkronkan antrean tugas"
-            onPress={() => void handleSync()}
-          />
-        </View>
-        <View style={internalStyles.actionButtonFlex}>
-          <AppButton
-            label="Logout"
-            variant="outline"
-            loading={isLoggingOut}
-            accessibilityLabel="Logout dari portal internal"
-            onPress={() => void handleLogout()}
-          />
-        </View>
+      <View style={internalStyles.filterChipsRow}>
+        {STATUS_FILTERS.map((fl) => {
+          const isActive = statusFilter === fl.id;
+          return (
+            <Pressable
+              key={fl.id}
+              onPress={() => setStatusFilter(fl.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Filter status ${fl.label}`}
+              accessibilityState={{ selected: isActive }}
+              style={[
+                internalStyles.filterChip,
+                isActive ? internalStyles.filterChipActive : null,
+              ]}>
+              <Text
+                style={[
+                  internalStyles.filterChipText,
+                  isActive ? internalStyles.filterChipTextActive : null,
+                ]}>
+                {fl.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
 
   return (
-    <SafeAreaView style={commonStyles.screen} edges={['bottom']}>
+    <SafeAreaView style={commonStyles.screen} edges={['top', 'bottom']}>
       <FlatList
         contentContainerStyle={internalStyles.listContent}
-        data={tasks}
+        data={filteredTasks}
         keyExtractor={(item) => item.id}
         renderItem={renderTask}
         ListHeaderComponent={listHeader}
@@ -136,7 +191,7 @@ export default function InternalTasksScreen() {
               <Text style={commonStyles.bodyText} allowFontScaling>
                 {errorMessage
                   ? 'Tugas belum dapat ditampilkan.'
-                  : 'Belum ada tugas untuk cabang ini.'}
+                  : 'Belum ada tugas untuk filter cabang ini.'}
               </Text>
             </View>
           )

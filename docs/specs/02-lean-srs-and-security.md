@@ -4,23 +4,25 @@
 
 ---
 
-## 1. Screen Inventory (6 Layar MVP + 1 Modal) & Alur Navigasi
+## 1. Screen Inventory (8 Layar + 1 Modal) & Alur Navigasi
 
 ### 1.1 Daftar Layar & Pola Interaksi UX
 
 | ID Layar | Nama Layar | Aktor | Tujuan Utama | Pola Interaksi & Batasan UX |
 | :--- | :--- | :--- | :--- | :--- |
-| `SCR-01` | **Home & Katalog Layanan** | Customer (Guest) | Info 2 cabang (Sukun & Pakis), 3 paket grooming & harga bobot (`XS`–`XL`), aturan libur Jumat, tombol Telephony cabang, akses lacak booking & portal internal. | Hub utama dengan pintasan *"Lacak Booking Terakhir"* (dari `AsyncStorage` non-sensitif) & akses ke portal internal. |
-| `SCR-02` | **Form Reservasi & Kalkulator LBS** | Customer (Guest) | Input profil kucing & pemesan, pilih cabang/paket/metode layanan (`drop_off`, `on_site`, `pick_up_delivery`, `house_call`), validasi tanggal non-Jumat, hitung ongkir GPS (`expo-location`), submit booking & notifikasi. | **3-Step Progressive Stepper** dalam 1 layar (*Step 1:* Cabang, Metode & Jadwal non-Jumat; *Step 2:* Profil Kucing, Paket & LBS Ongkir; *Step 3:* Kontak WA, Ringkasan Biaya & Submit). |
-| `SCR-03` | **Tracking Status & Bukti Layanan** | Customer (Guest) | Lacak progres 4 tahap (`waiting`, `bathing`, `drying_finishing`, `ready`) via `booking_code`, lihat suhu vital & foto bukti (*signed URL*), terima notifikasi, Telephony cabang/kurir, auto-refresh (`AppState`). | Berfungsi ganda sebagai **Konfirmasi Pasca-Booking + Live Tracking**; menyediakan *search/empty state* input `booking_code` bila dibuka langsung. |
-| `SCR-04` | **Login Portal Internal** | Driver / Staf Klinik | Pilih cabang aktif (`sukun` / `pakis`), masukkan ID/email & kata sandi, opsi *Ingat Sesi Saya* (`keepLoggedIn`), verifikasi Supabase Auth JWT + `profiles`, simpan sesi di `expo-secure-store`. | Single-focus Auth Form + pemilih cabang (`sukun`/`pakis`) + opsi *Ingat Sesi Saya*. |
-| `SCR-05` | **Daftar Tugas & Antrean Cabang** | Driver / Staf Klinik | Menampilkan daftar tugas/antrean aktif sesuai `branchId` & `role`, status koneksi & antrean offline (*retry*), tombol cepat telp/WA pemesan (Telephony), pengelolaan `AppState`, & Logout bersih. | Master List terfilter `branchId` & `role` + *banner* status jaringan/antrean offline + aksi cepat Telephony. |
-| `SCR-06` | **Detail Tugas, Skrining Klinis & Serah-Terima** | Driver / Staf Klinik | Input suhu vital (peringatan di luar `37,8°C – 39,2°C`), catat temperamen, ambil foto bukti via `MOD-01`, dan ubah status tugas dengan antrean offline/retry. | **Role-Adaptive Detail Screen** (`driver` hanya melihat blok alamat, kontak, status antar-jemput, & foto serah-terima; `staff` hanya melihat blok skrining suhu `37,8°C – 39,2°C`, temperamen, status grooming, & foto kondisi awal). |
-| `MOD-01` | **Camera & Sensor Capture Modal** | Driver / Staf Klinik | Mengambil foto bukti serah-terima atau kondisi awal kucing dengan verifikasi kestabilan perangkat (`expo-camera` + `expo-sensors`, fallback *mock picker* di emulator). | *Full-screen modal* yang dipanggil langsung dari `SCR-06` untuk menjaga fokus perangkat keras kamera. |
+| `SCR-00` | **Welcome Hero** (`/(customer)/welcome`) | Customer (Guest) | Penyambutan pertama dengan gradasi Sky Blue atmosferik, maskot kucing-awan SVG, info jam operasional Malang, & pintasan Portal Internal. | Ditampilkan pertama kali (penanda non-sensitif di `AsyncStorage` via `welcomeService.ts`); tersembunyi dari tab bar. |
+| `SCR-01` | **Beranda Hub** (`/(customer)/index`) | Customer (Guest) | Strip *micro-widget*, kartu pass booking aktif bergaya *frosted glass*, grid bento *radial ring* slot harian + tombol sheet **Cek Ongkir LBS** & **Hubungi Cabang**, daftar cabang Malang, & pintasan Portal Staf. | Tab 1 pada **Floating Pill Bottom Dock** (`Beranda`); pintasan lacak booking terakhir dari `AsyncStorage`. |
+| `SCR-01B` | **Paket & Tarif** (`/(customer)/catalog`) | Customer (Guest) | Eksplorasi 3 paket grooming (`Komplit`, `Hair & Skin`, `Sensitive`), strip 3 metrik, kartu pilihan bobot (`XS`–`XL`), daftar perlakuan, skema zona ongkir LBS, & sticky pill CTA. | Tab 2 (`Paket`); meneruskan `packageId` & `weightCategory` ke `SCR-02`. |
+| `SCR-02` | **Form Reservasi & Kalkulator LBS** (`/(customer)/booking`) | Customer (Guest) | *Step 1:* cabang, 2x2 metode layanan, *date strip* 7 hari (Jumat diblokir), & *vertical time-slot wheel picker*. *Step 2:* profil kucing, *PrecisionDial* bobot (`0.5–9.0 kg`), & kalkulator ongkir LBS. *Step 3:* kontak WA, ringkasan biaya, & submit. | Tab 3 (`Pesan`); **3-Step Progressive Stepper** dalam 1 layar dengan anti-double-submit. |
+| `SCR-03` | **Tracking Status & Bukti Layanan** (`/(customer)/tracking`) | Customer (Guest) | Pencarian `booking_code`, strip status atas, **timeline 4 orb berpendar biru**, trek kurir 5 titik, readout suhu/cabang 2 kolom, foto bukti (*signed URL*), & kontak 1-tap. | Tab 4 (`Lacak`); konfirmasi pasca-booking + live tracking. |
+| `SCR-04` | **Login Portal Internal** (`/(internal)/login`) | Driver / Staf Klinik | Pilih cabang (`sukun` / `pakis`) via *SegmentedControl*, login Supabase Auth JWT + `profiles`, opsi *Ingat Sesi Saya*, simpan sesi di `expo-secure-store`. | Single-focus Auth Form murni JWT/RBAC (tanpa login demo client-side). |
+| `SCR-05` | **Daftar Tugas & Antrean Cabang** (`/(internal)/index`) | Driver / Staf Klinik | Daftar tugas/antrean aktif sesuai `branchId` & `role`, filter chip status (`Semua`, `Menunggu`, `Proses`, `Siap`), banner offline/antrean (*retry*), tombol cepat telp/WA, & Logout bersih. | Master List terfilter RLS + aksi sinkronisasi offline. |
+| `SCR-06` | **Detail Tugas, Skrining Klinis & Serah-Terima** (`/(internal)/task/[id]`) | Driver / Staf Klinik | **Role-adaptive:** *Staf* mencatat temperamen & suhu via *PrecisionDial* (`36.0–41.5°C`, peringatan di luar `37.8–39.2°C`); *Driver* melihat kontak/lokasi/progres kurir. Foto bukti via `MOD-01`. | Mempertahankan batas RBAC server dan antrean offline. |
+| `MOD-01` | **Camera & Sensor Capture Modal** | Driver / Staf Klinik | *Dark viewfinder* kamera bukti dengan indikator kestabilan perangkat (`expo-camera` + `expo-sensors`, fallback *mock picker* di emulator). | *Full-screen modal* yang dipanggil dari `SCR-06`. |
 
 ### 1.2 Alur Navigasi (User Flow)
-- **Alur Customer (Guest):** `SCR-01 (Home)` → `SCR-02 (3-Step Booking)` → *submit* → `SCR-03 (Konfirmasi + Live Tracking)`; atau dari `SCR-01` langsung ke `SCR-03` melalui pintasan *"Lacak Booking Terakhir"* atau input `booking_code`.
-- **Alur Internal (Driver / Staf Klinik):** `SCR-01` → `SCR-04 (Login JWT + Cabang)` → `SCR-05 (Master List Tugas)` → `SCR-06 (Role-Adaptive Detail)` ⇄ `MOD-01 (Full-Screen Camera Modal)`.
+- **Alur Customer (Guest):** `SCR-00 (Welcome Hero, kunjungan pertama)` → **Floating Pill Tabs:** `SCR-01 (Beranda)` ⇄ `SCR-01B (Paket)` ⇄ `SCR-02 (3-Step Booking)` → *submit* → `SCR-03 (Konfirmasi + Live Tracking)`.
+- **Alur Internal (Driver / Staf Klinik):** `SCR-00` / `SCR-01` → `SCR-04 (Login JWT + Cabang)` → `SCR-05 (Master List Tugas)` → `SCR-06 (Role-Adaptive Detail)` ⇄ `MOD-01 (Full-Screen Camera Modal)`.
 
 ---
 
@@ -63,19 +65,20 @@
 
 ## 4. Accessibility Checklist Asli React Native (WCAG 2.1 AA)
 
-### 4.1 Palet Warna Tunggal & Kontras Terverifikasi (Toska Medis Veteriner)
-Aplikasi menggunakan **satu palet tunggal** dengan rasio kontras minimum `4,5:1` untuk teks normal dan `3:1` untuk teks besar/border interaktif:
+### 4.1 Palet Warna Tunggal & Kontras Terverifikasi (Sky Blue + Obsidian CTA + Soft Surface)
+Aplikasi menggunakan **satu palet tunggal** (dikelola di `src/constants/theme.ts`) dengan rasio kontras minimum `4,5:1` untuk teks normal dan `3:1` untuk teks besar/border interaktif:
 
 | Token Peran | Warna Teks / Foreground | Warna Latar / Background | Rasio Kontras | Status WCAG 2.1 AA |
 | :--- | :--- | :--- | :--- | :--- |
-| **Primary Button / Header** | `#FFFFFF` | `#1E5E4E` (Toska Utama) | **7,59 : 1** | Lolos (`>= 4,5:1`) |
-| **Primary Text on Light** | `#1E5E4E` | `#FFFFFF` | **7,59 : 1** | Lolos (`>= 4,5:1`) |
-| **Teks Utama** | `#1C1917` | `#FFFFFF` | **17,49 : 1** | Lolos (`>= 4,5:1`) |
-| **Teks Sekunder** | `#57534E` | `#FFFFFF` | **7,63 : 1** | Lolos (`>= 4,5:1`) |
-| **Status Normal / Sukses** | `#166534` | `#FFFFFF` | **7,13 : 1** | Lolos (`>= 4,5:1`) |
-| **Status Peringatan** | `#92400E` | `#FEF3C7` | **6,37 : 1** | Lolos (`>= 4,5:1`) |
-| **Status Bahaya / Error** | `#B91C1C` (`#FFFFFF` di atas `#B91C1C`) | `#FFFFFF` (`#B91C1C`) | **6,47 : 1** | Lolos (`>= 4,5:1`) |
-| **Border Input Aktif/Default** | `#78716C` | `#FFFFFF` | **4,80 : 1** | Lolos (`>= 3,0:1`) |
+| **Primary Button / Brand** | `#FFFFFF` | `#236C98` (Sky Blue Primary) | **5,65 : 1** | Lolos (`>= 4,5:1`) |
+| **Primary CTA Dark** | `#FFFFFF` | `#111827` (Obsidian CTA) | **17,74 : 1** | Lolos (`>= 4,5:1`) |
+| **Primary Text on Light** | `#236C98` | `#FFFFFF` | **5,65 : 1** | Lolos (`>= 4,5:1`) |
+| **Teks Utama** | `#0F172A` | `#FFFFFF` | **17,85 : 1** | Lolos (`>= 4,5:1`) |
+| **Teks Sekunder** | `#475569` | `#FFFFFF` | **7,58 : 1** | Lolos (`>= 4,5:1`) |
+| **Status Normal / Sukses** | `#166534` | `#ECFDF3` | **6,89 : 1** | Lolos (`>= 4,5:1`) |
+| **Status Peringatan** | `#92400E` | `#FFFBEB` | **6,75 : 1** | Lolos (`>= 4,5:1`) |
+| **Status Bahaya / Error** | `#B91C1C` | `#FEF2F2` | **5,91 : 1** | Lolos (`>= 4,5:1`) |
+| **Status Info** | `#075985` | `#E0F2FE` | **6,62 : 1** | Lolos (`>= 4,5:1`) |
 
 ### 4.2 Checklist Ergonomi & Screen Reader React Native (TalkBack / VoiceOver)
 - **Target Sentuh (`Touch Target`):** Seluruh komponen tekan (`Pressable`, `TouchableOpacity`) memiliki ukuran minimal `44 x 44 dp/pt` (atau diperluas dengan prop `hitSlop`), jarak antar target sentuh minimal `8 dp`, dan tombol aksi utama bertinggi minimal `48 dp`.
@@ -113,4 +116,4 @@ Aplikasi menggunakan **satu palet tunggal** dengan rasio kontras minimum `4,5:1`
 
 ## 6. Status Desain UI/UX Visual
 
-Pembuatan wireframe maupun mockup visual di Figma ditunda agar fokus penuh pada kematangan spesifikasi fungsional, standar aksesibilitas React Native, kontrak API, dan keamanan data. Daftar 6 layar (`SCR-01` s.d. `SCR-06`), aturan layout responsif (`NFR-06`–`NFR-08`), palet warna tunggal, serta checklist aksesibilitas pada dokumen ini menjadi acuan langsung implementasi antarmuka.
+Acuan visual 8 layar (`SCR-00`, `SCR-01`, `SCR-01B`, `SCR-02`–`SCR-06`, `MOD-01`) telah disetujui dalam prototipe interaktif [`docs/prototype/dr-meow-prototype.html`](../prototype/dr-meow-prototype.html) dan diimplementasikan langsung ke komponen React Native berbasis design token di `src/constants/theme.ts` dengan kepatuhan aksesibilitas WCAG 2.1 AA.

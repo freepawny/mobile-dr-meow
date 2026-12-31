@@ -1,29 +1,31 @@
 /**
- * @file Stack layout untuk grup rute publik pelanggan (Customer / Guest Flow).
+ * @file Tab navigator grup rute publik pelanggan dengan Floating Pill Bottom Dock (Ref 06).
  * @layer App
  */
 
-import { Stack } from 'expo-router';
-import { COLORS } from '@/constants/theme';
+import { Tabs } from 'expo-router';
+import { FloatingCustomerTabBar } from '@/components/customer/FloatingCustomerTabBar';
 import { useNotificationSetup } from '@/hooks/useNotificationSetup';
 
 /**
- * Navigator Stack untuk seluruh layar pelanggan tanpa kewajiban login.
- * @returns Komponen Stack Expo Router.
+ * Navigator Tabs untuk seluruh layar pelanggan (Beranda, Paket, Pesan, Lacak, dan Welcome).
+ * @returns Komponen Tabs Expo Router dengan dock navigasi floating pill.
  */
 export default function CustomerLayout() {
   useNotificationSetup();
 
   return (
-    <Stack
+    <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: COLORS.primary },
-        headerTintColor: COLORS.textInverse,
-        headerTitleStyle: { fontWeight: '600' },
-      }}>
-      <Stack.Screen name="index" options={{ title: 'DR. MEOWW' }} />
-      <Stack.Screen name="booking" options={{ title: 'Reservasi Grooming' }} />
-      <Stack.Screen name="tracking" options={{ title: 'Lacak Booking' }} />
-    </Stack>
+        headerShown: false,
+        animation: 'none',
+      }}
+      tabBar={(props) => <FloatingCustomerTabBar {...props} />}>
+      <Tabs.Screen name="index" options={{ title: 'Beranda' }} />
+      <Tabs.Screen name="catalog" options={{ title: 'Paket' }} />
+      <Tabs.Screen name="booking" options={{ title: 'Pesan' }} />
+      <Tabs.Screen name="tracking" options={{ title: 'Lacak' }} />
+      <Tabs.Screen name="welcome" options={{ href: null, title: 'Selamat Datang' }} />
+    </Tabs>
   );
 }

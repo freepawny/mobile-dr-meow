@@ -1,0 +1,3630 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DR. MEOWW Mobile — Interactive UI/UX Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS (1:1 mirror of mobile-dr-meow/src/constants/theme.ts
+          + ui-reference/02 & 08 Sky Blue / Soft-Surface Harmony)
+       ===================================================================== */
+    :root {
+      /* Brand & Sky Accent */
+      --primary: #236C98;
+      --primary-sky: #3AB4FE;
+      --primary-hover: #2E90CB;
+      --primary-surface: #EDF8FF;
+      --primary-surface-strong: #D8F0FF;
+      --primary-border: #B0E1FF;
+
+      /* Neutral Surfaces & Ink */
+      --studio-bg: #E8EFF6;
+      --bg-canvas: #F5F7FA;
+      --surface: #FFFFFF;
+      --surface-subtle: #F1F4F8;
+      --ink-primary: #0F172A;
+      --ink-secondary: #475569;
+      --ink-muted: #64748B;
+      --ink-inverse: #FFFFFF;
+      --cta-dark: #111827;
+      --cta-dark-hover: #1E293B;
+      --hairline: rgba(15, 23, 42, 0.08);
+      --hairline-strong: rgba(15, 23, 42, 0.14);
+
+      /* Semantic Status (WCAG AA+) */
+      --ok-text: #166534;
+      --ok-bg: #ECFDF3;
+      --ok-border: #A7F3D0;
+      --warn-text: #92400E;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FDE68A;
+      --danger-text: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --danger-border: #FECACA;
+      --info-text: #075985;
+      --info-bg: #E0F2FE;
+      --info-border: #BAE6FD;
+
+      /* Gradients (Ref 08 & 02) */
+      --hero-sky-grad: linear-gradient(180deg, #0D8CFF 0%, #4FB6FF 38%, #E1F3FF 72%, #FFFFFF 100%);
+      --glass-card-grad: linear-gradient(135deg, rgba(16, 98, 152, 0.92) 0%, rgba(44, 154, 219, 0.88) 48%, rgba(125, 211, 252, 0.82) 100%);
+      --sunrise-grad: linear-gradient(180deg, #F0F9FF 0%, #FFF7ED 58%, #FFFFFF 100%);
+
+      /* Spacing Scale (4pt grid, distinct proximity levels) */
+      --sp-1: 4px;
+      --sp-2: 8px;
+      --sp-3: 12px;
+      --sp-4: 16px;
+      --sp-5: 20px;
+      --sp-6: 24px;
+      --sp-8: 32px;
+
+      /* Radius Scale */
+      --r-sm: 8px;
+      --r-md: 14px;
+      --r-lg: 20px;
+      --r-xl: 26px;
+      --r-pill: 9999px;
+
+      /* Restrained Shadows (iOS low-shadow discipline) */
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-card: 0 6px 20px rgba(15, 23, 42, 0.055), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-dock: 0 10px 28px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-cta: 0 8px 20px rgba(17, 24, 39, 0.18);
+      --shadow-glass: 0 14px 30px rgba(35, 108, 152, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+
+      /* Typography */
+      --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+      /* Motion Curves */
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body);
+      color: var(--ink-primary);
+      background: var(--studio-bg);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      min-height: 100vh;
+    }
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary-sky);
+      outline-offset: 2px;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    /* =====================================================================
+       2. STUDIO WORKBENCH SHELL (Desktop Frame + Collapsible Director Panel)
+       ===================================================================== */
+    .studio {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      padding: 28px 24px;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(58, 180, 254, 0.14), transparent 42%),
+        radial-gradient(circle at 84% 88%, rgba(35, 108, 152, 0.10), transparent 44%),
+        var(--studio-bg);
+    }
+
+    /* Sleek iPhone 15/16 Pro Chassis */
+    .device-chassis {
+      position: relative;
+      width: 393px;
+      height: 852px;
+      max-height: calc(100vh - 56px);
+      aspect-ratio: 393 / 852;
+      background: #0D1117;
+      border-radius: 54px;
+      padding: 11px;
+      box-shadow:
+        0 40px 80px -18px rgba(15, 23, 42, 0.34),
+        0 12px 28px -8px rgba(15, 23, 42, 0.18),
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
+    }
+    .device-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-canvas);
+      border-radius: 44px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Status Bar & Dynamic Island */
+    .status-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 48px;
+      padding: 12px 26px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 60;
+      pointer-events: none;
+      color: var(--ink-primary);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      transition: color 180ms ease;
+    }
+    .status-bar.on-dark { color: #FFFFFF; }
+    .dynamic-island {
+      position: absolute;
+      top: 11px; left: 50%;
+      transform: translateX(-50%);
+      width: 114px; height: 32px;
+      background: #05070A;
+      border-radius: 20px;
+      z-index: 65;
+      pointer-events: none;
+      display: flex; align-items: center; justify-content: flex-end;
+      padding-right: 10px;
+    }
+    .island-lens {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2B4B6F, #0B1220 70%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    }
+    .status-icons { display: flex; align-items: center; gap: 5px; }
+
+    /* Home Indicator */
+    .home-indicator {
+      position: absolute;
+      bottom: 7px; left: 50%;
+      transform: translateX(-50%);
+      width: 132px; height: 4.5px;
+      background: rgba(15, 23, 42, 0.28);
+      border-radius: var(--r-pill);
+      z-index: 70;
+      pointer-events: none;
+    }
+    .home-indicator.on-dark { background: rgba(255, 255, 255, 0.45); }
+
+    /* Director Panel (Desktop Companion) */
+    .director {
+      width: 318px;
+      max-height: calc(100vh - 56px);
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .director-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .director-logo {
+      width: 36px; height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-sky) 100%);
+      color: #fff;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .director-brand h1 {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+    .director-brand p {
+      margin: 1px 0 0;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .dir-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 0 0 8px;
+    }
+    .dir-nav-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .dir-btn {
+      min-height: 36px;
+      padding: 7px 10px;
+      border-radius: 11px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      display: flex; align-items: center; gap: 6px;
+      transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+    }
+    .dir-btn:hover { background: var(--primary-surface); color: var(--primary); }
+    .dir-btn:active { transform: scale(0.97); }
+    .dir-btn.active {
+      background: var(--cta-dark);
+      color: #fff;
+    }
+    .dir-toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .dir-toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .dir-meta-card {
+      background: var(--primary-surface);
+      border: 1px solid var(--primary-border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .dir-meta-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--primary);
+      background: #fff;
+      border: 1px solid var(--primary-border);
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      margin-bottom: 6px;
+    }
+    .dir-meta-card p { margin: 0; color: var(--ink-secondary); }
+    .dir-close-mobile { display: none; }
+    .mobile-director-fab { display: none; }
+
+    /* Responsive: native full-viewport mobile (<960px) */
+    @media (max-width: 959px) {
+      .studio { padding: 0; gap: 0; display: block; background: var(--bg-canvas); }
+      .device-chassis {
+        width: 100%; height: 100dvh; max-height: none;
+        aspect-ratio: auto; border-radius: 0; padding: 0; box-shadow: none;
+        background: var(--bg-canvas);
+      }
+      .device-screen { border-radius: 0; }
+      .dynamic-island, .status-bar, .home-indicator { display: none; }
+      .director {
+        position: fixed; inset: auto 12px 12px 12px; width: auto; max-height: 78dvh;
+        z-index: 200; transform: translateY(115%);
+        transition: transform 280ms var(--ease-out);
+      }
+      .director.open-mobile { transform: translateY(0); }
+      .dir-close-mobile { display: inline-flex; margin-left: auto; font-size: 12px; font-weight: 700; color: var(--primary); padding: 4px 8px; }
+      .mobile-director-fab {
+        position: fixed; top: 10px; right: 12px; z-index: 150;
+        display: inline-flex; align-items: center; gap: 5px;
+        background: rgba(17,24,39,0.82); color: #fff;
+        backdrop-filter: blur(12px);
+        padding: 6px 12px; border-radius: var(--r-pill);
+        font-size: 11px; font-weight: 700;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.16);
+      }
+    }
+
+    /* =====================================================================
+       3. APP SCREEN CONTAINER & SHARED PRIMITIVES
+       ===================================================================== */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--bg-canvas);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-top: 48px;
+      padding-bottom: 104px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+    .screen.active { display: flex; }
+    .screen.no-dock { padding-bottom: 28px; }
+    .screen.full-bleed { padding-top: 0; padding-bottom: 0; }
+    @media (max-width: 959px) {
+      .screen { padding-top: max(14px, env(safe-area-inset-top)); }
+    }
+
+    .px { padding-left: 16px; padding-right: 16px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .stack-md { display: flex; flex-direction: column; gap: 12px; }
+    .stack-lg { display: flex; flex-direction: column; gap: 18px; }
+
+    /* Compact Native Header */
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 16px 12px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .topbar-title-group h2 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 0;
+      line-height: 1.15;
+    }
+    .topbar-title-group p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+    .circle-icon-btn {
+      width: 40px; height: 40px;
+      min-width: 40px;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+      border: 1px solid var(--hairline);
+      display: grid; place-items: center;
+      color: var(--ink-primary);
+      transition: background 140ms ease, transform 120ms ease;
+    }
+    .circle-icon-btn:active { transform: scale(0.94); background: var(--surface-subtle); }
+
+    .portal-chip {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-xs);
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      transition: background 140ms ease, transform 120ms ease;
+    }
+    .portal-chip:active { transform: scale(0.96); background: var(--primary-surface); }
+
+    /* Buttons (>=44px hit target, restrained scale press) */
+    .btn {
+      min-height: 48px;
+      padding: 0 20px;
+      border-radius: var(--r-pill);
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 120ms var(--ease-out), background 150ms ease, opacity 150ms ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-dark { background: var(--cta-dark); color: #fff; box-shadow: var(--shadow-cta); }
+    .btn-dark:hover:not(:disabled) { background: var(--cta-dark-hover); }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 8px 18px rgba(35,108,152,0.22); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-soft { background: var(--primary-surface); color: var(--primary); }
+    .btn-soft:hover:not(:disabled) { background: var(--primary-surface-strong); }
+    .btn-ghost { background: var(--surface); color: var(--ink-primary); border: 1px solid var(--hairline-strong); }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-subtle); }
+    .btn-danger-soft { background: var(--danger-bg); color: var(--danger-text); }
+    .btn-sm { min-height: 38px; padding: 0 14px; font-size: 12.5px; }
+    .btn-block { width: 100%; }
+
+    /* Surface & Inset-Grouped Sections (avoiding wireframe-border clutter) */
+    .surface-card {
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+    .inset-group {
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+    .inset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--hairline);
+      transition: background 140ms ease;
+    }
+    .inset-row:last-child { border-bottom: none; }
+    button.inset-row { width: 100%; text-align: left; }
+    button.inset-row:active { background: var(--surface-subtle); }
+
+    .section-eyebrow {
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin: 0 0 8px 4px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    /* Status Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--r-pill);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: -0.005em;
+    }
+    .pill-info { background: var(--info-bg); color: var(--info-text); }
+    .pill-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .pill-danger { background: var(--danger-bg); color: var(--danger-text); }
+    .pill-neutral { background: var(--surface-subtle); color: var(--ink-secondary); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* Inline Alert Boxes */
+    .alert-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--r-md);
+      font-size: 12.5px;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+    .alert-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .alert-danger { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); }
+    .alert-ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+    .alert-info { background: var(--info-bg); color: var(--info-text); border: 1px solid var(--info-border); }
+
+    /* Form Controls */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .field input, .field textarea {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 14px;
+      border-radius: var(--r-md);
+      border: 1.5px solid var(--hairline-strong);
+      background: var(--surface);
+      font-size: 14.5px;
+      color: var(--ink-primary);
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .field input:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--primary-sky);
+      box-shadow: 0 0 0 3px rgba(58, 180, 254, 0.16);
+    }
+    .field-hint { font-size: 11.5px; color: var(--ink-muted); }
+    .field-err { font-size: 11.5px; color: var(--danger-text); font-weight: 600; }
+
+    /* Toggle Switch (iOS style) */
+    .ios-switch {
+      position: relative;
+      width: 48px; height: 28px;
+      border-radius: var(--r-pill);
+      background: #CBD5E1;
+      transition: background 180ms ease;
+      flex-shrink: 0;
+    }
+    .ios-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.18);
+      transition: transform 200ms var(--ease-out);
+    }
+    .ios-switch.on { background: var(--primary); }
+    .ios-switch.on::after { transform: translateX(20px); }
+
+    /* =====================================================================
+       4. FLOATING PILL BOTTOM NAVIGATION DOCK (Ref 06)
+       ===================================================================== */
+    .floating-dock-wrap {
+      position: absolute;
+      left: 16px; right: 16px; bottom: 20px;
+      z-index: 50;
+      display: none;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .floating-dock-wrap.visible { display: flex; }
+    .floating-dock {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 360px;
+      padding: 6px;
+      border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow-dock);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+    }
+    .dock-item {
+      flex: 1;
+      min-height: 48px;
+      border-radius: var(--r-pill);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--ink-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      position: relative;
+      /* Instant peer tab switch per expo-animation rule */
+      transition: color 120ms ease, background 120ms ease;
+    }
+    .dock-item.active {
+      background: var(--primary-surface-strong);
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .dock-badge {
+      position: absolute;
+      top: 5px; right: calc(50% - 16px);
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--primary-sky);
+      box-shadow: 0 0 0 2px #fff;
+      display: none;
+    }
+    .dock-badge.show { display: block; }
+
+    /* =====================================================================
+       5. SCREEN 1 — WELCOME HERO (Ref 08 Atmospheric Sky + 3D Cat-Cloud Mascot)
+       ===================================================================== */
+    #screen-welcome {
+      background: var(--hero-sky-grad);
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      padding: 68px 26px 38px;
+    }
+    .mascot-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .speech-bubble {
+      background: rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: var(--r-pill);
+      margin-bottom: 12px;
+      position: relative;
+      box-shadow: 0 8px 22px rgba(13, 140, 255, 0.20);
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -5px; left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 10px; height: 10px;
+      background: #44ABFB;
+      border-right: 1px solid rgba(255,255,255,0.48);
+      border-bottom: 1px solid rgba(255,255,255,0.48);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .cat-mascot-svg {
+      width: 196px; height: 184px;
+      filter: drop-shadow(0 26px 34px rgba(13, 110, 190, 0.22));
+      animation: floatSlow 4.2s ease-in-out infinite;
+    }
+    .welcome-copy h1 {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      margin: 0 0 8px;
+      color: var(--ink-primary);
+    }
+    .welcome-copy p {
+      margin: 0 auto 14px;
+      max-width: 290px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+    .welcome-meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--r-pill);
+      background: var(--primary-surface);
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 22px;
+    }
+    .welcome-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .welcome-link {
+      min-height: 40px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    /* =====================================================================
+       6. SCREEN 2 — HOME HUB (Ref 01 Micro-Strip + Bento Ring, Ref 02 Glass)
+       ===================================================================== */
+    .micro-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 16px 10px;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .micro-strip::-webkit-scrollbar { display: none; }
+    .micro-pill {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-radius: var(--r-md);
+      padding: 8px 12px;
+      box-shadow: var(--shadow-xs);
+      border: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .micro-icon {
+      width: 28px; height: 28px;
+      border-radius: 9px;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .micro-label { font-size: 10.5px; color: var(--ink-muted); font-weight: 600; line-height: 1.1; }
+    .micro-value { font-family: var(--font-display); font-size: 12.5px; font-weight: 800; color: var(--ink-primary); line-height: 1.25; }
+
+    /* Frosted Liquid-Glass Booking Pass (Ref 02) */
+    .glass-pass {
+      position: relative;
+      border-radius: var(--r-xl);
+      padding: 18px;
+      color: #FFFFFF;
+      background: var(--glass-card-grad);
+      box-shadow: var(--shadow-glass);
+      overflow: hidden;
+    }
+    .glass-pass::before {
+      content: '';
+      position: absolute;
+      width: 190px; height: 190px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.42), transparent 68%);
+      top: -68px; right: -46px;
+      pointer-events: none;
+    }
+    .glass-pass::after {
+      content: '';
+      position: absolute;
+      width: 140px; height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(58,180,254,0.45), transparent 70%);
+      bottom: -58px; left: -30px;
+      pointer-events: none;
+    }
+    .glass-top {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .glass-code {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: rgba(255,255,255,0.20);
+      border: 1px solid rgba(255,255,255,0.34);
+      padding: 4px 10px;
+      border-radius: var(--r-pill);
+    }
+    .glass-live-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700;
+      background: rgba(15,23,42,0.22);
+      padding: 4px 10px;
+      border-radius: var(--r-pill);
+    }
+    .glass-live-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: #7DF9C6;
+      box-shadow: 0 0 8px #7DF9C6;
+    }
+    .glass-main { position: relative; z-index: 2; margin-bottom: 14px; }
+    .glass-cat-name {
+      font-family: var(--font-display);
+      font-size: 22px; font-weight: 800; letter-spacing: -0.03em; margin: 0;
+    }
+    .glass-sub { font-size: 12.5px; opacity: 0.92; margin: 3px 0 0; }
+    .glass-mini-orbs {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 14px;
+    }
+    .glass-orb-seg {
+      flex: 1; height: 5px; border-radius: var(--r-pill);
+      background: rgba(255,255,255,0.26);
+      overflow: hidden;
+    }
+    .glass-orb-seg.done { background: #FFFFFF; box-shadow: 0 0 8px rgba(255,255,255,0.65); }
+    .glass-actions {
+      position: relative; z-index: 2;
+      display: flex; gap: 8px;
+    }
+    .glass-btn-white {
+      flex: 1; min-height: 40px; border-radius: var(--r-pill);
+      background: #FFFFFF; color: var(--primary);
+      font-family: var(--font-display); font-size: 12.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 120ms ease;
+    }
+    .glass-btn-white:active { transform: scale(0.97); }
+    .glass-btn-clear {
+      flex: 1; min-height: 40px; border-radius: var(--r-pill);
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.34);
+      color: #FFFFFF;
+      font-family: var(--font-display); font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 120ms ease;
+    }
+    .glass-btn-clear:active { transform: scale(0.97); }
+
+    /* Asymmetric Bento Grid (Ref 01) */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 10px;
+    }
+    .bento-ring-card {
+      background: var(--surface);
+      border-radius: var(--r-xl);
+      padding: 15px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .ring-wrap {
+      position: relative;
+      width: 112px; height: 112px;
+      margin: 6px auto 8px;
+    }
+    .ring-center {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .ring-num {
+      font-family: var(--font-display);
+      font-size: 24px; font-weight: 800; letter-spacing: -0.04em; line-height: 1;
+    }
+    .ring-cap { font-size: 10px; font-weight: 700; color: var(--ink-muted); margin-top: 2px; }
+    .ring-legend {
+      display: flex; justify-content: space-between; gap: 6px;
+      font-size: 10.5px; color: var(--ink-secondary); font-weight: 600;
+    }
+    .bento-stack { display: flex; flex-direction: column; gap: 10px; }
+    .bento-mini-card {
+      flex: 1;
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      padding: 13px;
+      box-shadow: var(--shadow-card);
+      text-align: left;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+    .bento-mini-card:active { transform: scale(0.97); background: var(--primary-surface); }
+    .bento-mini-card h4 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 13.5px; font-weight: 800; letter-spacing: -0.015em;
+    }
+    .bento-mini-card p { margin: 2px 0 0; font-size: 11.5px; color: var(--ink-muted); line-height: 1.3; }
+    .bento-badge {
+      width: 34px; height: 34px; border-radius: 11px;
+      display: grid; place-items: center;
+    }
+
+    /* =====================================================================
+       7. SCREEN 3 — PAKET & TARIF (Ref 03 Floating Segmented + Tier Cards)
+       ===================================================================== */
+    .seg-control {
+      display: flex;
+      background: rgba(226, 232, 240, 0.72);
+      padding: 4px;
+      border-radius: var(--r-pill);
+      gap: 2px;
+    }
+    .seg-btn {
+      flex: 1;
+      min-height: 36px;
+      border-radius: var(--r-pill);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink-primary);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+    .pkg-stat-strip {
+      background: var(--surface-subtle);
+      border-radius: var(--r-lg);
+      padding: 13px 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+    }
+    .pkg-stat-item { border-right: 1px solid var(--hairline); padding: 0 6px; }
+    .pkg-stat-item:last-child { border-right: none; }
+    .pkg-stat-val { font-family: var(--font-display); font-size: 15px; font-weight: 800; color: var(--ink-primary); }
+    .pkg-stat-lbl { font-size: 10.5px; color: var(--ink-muted); font-weight: 600; margin-top: 2px; }
+
+    .tier-card {
+      width: 100%;
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      border: 1.5px solid transparent;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      text-align: left;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .tier-card.selected {
+      border-color: var(--primary-sky);
+      background: var(--primary-surface);
+    }
+    .tier-card-left h4 {
+      margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 800;
+    }
+    .tier-card-left p { margin: 2px 0 0; font-size: 12px; color: var(--ink-muted); }
+    .tier-price {
+      font-family: var(--font-display);
+      font-size: 15.5px; font-weight: 800; color: var(--primary);
+    }
+    .tier-badge {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--surface-subtle);
+      color: var(--ink-muted);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .tier-card.selected .tier-badge { background: var(--primary); color: #fff; }
+
+    .sticky-cta-bar {
+      position: absolute;
+      left: 16px; right: 16px; bottom: 84px;
+      z-index: 40;
+      display: none;
+    }
+    .sticky-cta-bar.visible { display: block; }
+
+    /* =====================================================================
+       8. SCREEN 4 — RESERVASI 3 LANGKAH (Ref 04 Wheel Picker & Ref 07 Dial)
+       ===================================================================== */
+    .step-progress {
+      height: 5px;
+      background: rgba(15, 23, 42, 0.08);
+      border-radius: var(--r-pill);
+      overflow: hidden;
+      margin: 0 16px 6px;
+    }
+    .step-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-sky) 100%);
+      border-radius: var(--r-pill);
+      transition: width 260ms var(--ease-out);
+    }
+    .method-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .method-card {
+      min-height: 62px;
+      padding: 11px 12px;
+      border-radius: var(--r-md);
+      background: var(--surface);
+      border: 1.5px solid var(--hairline);
+      text-align: left;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .method-card.active {
+      border-color: var(--primary);
+      background: var(--primary-surface);
+    }
+    .method-card .m-title { font-family: var(--font-display); font-size: 12.5px; font-weight: 800; color: var(--ink-primary); }
+    .method-card .m-sub { font-size: 10.5px; color: var(--ink-muted); }
+
+    /* Horizontal 7-Day Date Strip */
+    .date-strip {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .date-strip::-webkit-scrollbar { display: none; }
+    .date-pill {
+      flex-shrink: 0;
+      width: 54px;
+      padding: 9px 4px;
+      border-radius: var(--r-md);
+      background: var(--surface);
+      border: 1.5px solid var(--hairline);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      transition: all 140ms ease;
+    }
+    .date-pill .d-day { font-size: 10px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; }
+    .date-pill .d-num { font-family: var(--font-display); font-size: 16px; font-weight: 800; color: var(--ink-primary); }
+    .date-pill .d-tag { font-size: 9px; font-weight: 700; color: var(--danger-text); }
+    .date-pill.friday { background: var(--danger-bg); border-color: var(--danger-border); }
+    .date-pill.active { background: var(--cta-dark); border-color: var(--cta-dark); }
+    .date-pill.active .d-day, .date-pill.active .d-num { color: #fff; }
+    .date-pill.friday.active { background: var(--danger-text); border-color: var(--danger-text); }
+    .date-pill.friday.active .d-tag { color: #FEE2E2; }
+
+    /* Tactile Vertical Time-Slot Wheel Picker (Ref 04) */
+    .wheel-card {
+      position: relative;
+      border-radius: var(--r-xl);
+      background: var(--sunrise-grad);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(58, 180, 254, 0.18);
+      overflow: hidden;
+      text-align: center;
+    }
+    .wheel-cloud {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+    .wheel-arrow-btn {
+      width: 34px; height: 28px;
+      margin: 0 auto;
+      display: grid; place-items: center;
+      color: var(--ink-muted);
+      border-radius: var(--r-pill);
+    }
+    .wheel-arrow-btn:active { background: rgba(15,23,42,0.06); }
+    .wheel-list {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 2px;
+      margin: 2px 0;
+    }
+    .wheel-slot {
+      width: 100%;
+      max-width: 210px;
+      min-height: 36px;
+      border-radius: var(--r-pill);
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      opacity: 0.55;
+      transition: all 160ms var(--ease-out);
+    }
+    .wheel-slot.near { opacity: 0.85; color: var(--ink-secondary); font-size: 13.5px; }
+    .wheel-slot.selected {
+      min-height: 44px;
+      background: var(--primary);
+      color: #FFFFFF;
+      opacity: 1;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(35, 108, 152, 0.28);
+    }
+
+    /* Tactile Precision Ruler / Dial Control (Ref 07) */
+    .dial-card {
+      background: linear-gradient(180deg, #F8FAFC 0%, #EEF2F6 100%);
+      border-radius: var(--r-xl);
+      padding: 18px 16px 16px;
+      text-align: center;
+      border: 1px solid var(--hairline);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), var(--shadow-card);
+    }
+    .dial-readout {
+      font-family: var(--font-display);
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--ink-primary);
+    }
+    .dial-readout small {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-left: 3px;
+    }
+    .dial-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 6px 0 14px;
+    }
+    .dial-ruler-wrap {
+      position: relative;
+      height: 54px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #E2E8F0 0%, #F8FAFC 38%, #FFFFFF 100%);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: inset 0 3px 8px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+      display: flex; align-items: center;
+    }
+    .dial-ticks {
+      position: absolute;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(90deg, rgba(15,23,42,0.58) 0 1.5px, transparent 1.5px 40px),
+        repeating-linear-gradient(90deg, rgba(15,23,42,0.28) 0 1px, transparent 1px 8px);
+      background-size: 40px 20px, 8px 11px;
+      background-position: 0 bottom, 0 bottom;
+      background-repeat: repeat-x;
+      pointer-events: none;
+    }
+    .dial-needle {
+      position: absolute;
+      top: 6px; bottom: 0; left: 50%;
+      width: 2.5px;
+      background: var(--primary);
+      border-radius: 2px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      box-shadow: 0 0 8px rgba(58, 180, 254, 0.65);
+    }
+    .dial-needle::before {
+      content: '';
+      position: absolute;
+      top: -2px; left: 50%;
+      transform: translateX(-50%);
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+    .dial-range {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: ew-resize;
+      margin: 0;
+    }
+    .dial-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+    .dial-step-btn {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 1px solid var(--hairline-strong);
+      box-shadow: 0 3px 10px rgba(15,23,42,0.08);
+      display: grid; place-items: center;
+      font-size: 20px; font-weight: 700; color: var(--ink-primary);
+      transition: transform 120ms ease, background 120ms ease;
+    }
+    .dial-step-btn:active { transform: scale(0.92); background: var(--primary-surface); }
+
+    /* Chip Wrap */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1.5px solid var(--hairline);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: all 130ms ease;
+    }
+    .chip.active {
+      background: var(--primary-surface-strong);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* =====================================================================
+       9. SCREEN 5 — TRACKING & GLOWING 4-ORB TIMELINE (Ref 05)
+       ===================================================================== */
+    .search-pill-bar {
+      display: flex;
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px 6px 6px 14px;
+      border-radius: var(--r-pill);
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--hairline);
+      align-items: center;
+    }
+    .search-pill-bar input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      min-width: 0;
+    }
+    .search-pill-bar .btn { min-height: 38px; padding: 0 16px; font-size: 13px; }
+
+    /* Signature 4-Orb Care Panel (Ref 05) */
+    .orbs-panel {
+      background: linear-gradient(180deg, #E8EEF5 0%, #F1F5F9 100%);
+      border-radius: var(--r-xl);
+      padding: 20px 14px 16px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), var(--shadow-card);
+    }
+    .orbs-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      position: relative;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .orbs-track {
+      position: absolute;
+      left: 12.5%; right: 12.5%; top: 18px;
+      height: 3px;
+      background: rgba(15, 23, 42, 0.10);
+      border-radius: 3px;
+    }
+    .orbs-track-fill {
+      height: 100%;
+      background: var(--primary-sky);
+      border-radius: 3px;
+      transition: width 320ms var(--ease-out);
+    }
+    .orb-node {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+    }
+    .orb-circle {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: #CBD5E1;
+      border: 4px solid #F8FAFC;
+      display: grid; place-items: center;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+      transition: all 240ms ease;
+    }
+    .orb-inner-dot { width: 10px; height: 10px; border-radius: 50%; background: #FFFFFF; }
+    .orb-node.done .orb-circle {
+      background: var(--primary-sky);
+      box-shadow: 0 0 0 4px rgba(58, 180, 254, 0.22);
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(58,180,254,0.28), 0 0 18px rgba(13,140,255,0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(58,180,254,0.16), 0 0 26px rgba(13,140,255,0.62); }
+    }
+    .orb-node.current .orb-circle {
+      background: #0D8CFF;
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+    .orb-icon { color: var(--ink-muted); }
+    .orb-node.done .orb-icon, .orb-node.current .orb-icon { color: var(--primary); }
+    .orb-label { font-size: 10px; font-weight: 700; color: var(--ink-muted); line-height: 1.2; }
+    .orb-node.done .orb-label, .orb-node.current .orb-label { color: var(--ink-primary); }
+
+    .orbs-caption {
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: var(--r-md);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .orbs-caption h4 { margin: 0; font-family: var(--font-display); font-size: 14.5px; font-weight: 800; }
+    .orbs-caption p { margin: 2px 0 0; font-size: 12px; color: var(--ink-secondary); }
+
+    /* Dispatch 5-Dot Bar */
+    .dispatch-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      text-align: center;
+      background: var(--surface-subtle);
+      padding: 10px 8px;
+      border-radius: var(--r-md);
+    }
+    .dsp-dot-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .dsp-dot { width: 12px; height: 12px; border-radius: 50%; background: #CBD5E1; }
+    .dsp-dot.done { background: var(--primary); }
+    .dsp-dot.current { background: var(--primary-sky); box-shadow: 0 0 0 3px rgba(58,180,254,0.32); }
+    .dsp-txt { font-size: 9px; font-weight: 700; color: var(--ink-muted); line-height: 1.15; }
+    .dsp-dot-wrap.active .dsp-txt { color: var(--ink-primary); }
+
+    /* Readout 2-Column */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .readout-tile {
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      padding: 13px;
+      box-shadow: var(--shadow-card);
+    }
+    .readout-lbl { font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .readout-val { font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .readout-sub { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+
+    /* Proof Photo Preview */
+    .proof-photo-box {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      background: linear-gradient(135deg, #D8F0FF 0%, #EDF8FF 55%, #F8FAFC 100%);
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--hairline);
+    }
+    .proof-photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .proof-stamp {
+      position: absolute; bottom: 8px; left: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      font-size: 10.5px; font-weight: 700;
+      padding: 4px 9px;
+      border-radius: var(--r-pill);
+      backdrop-filter: blur(8px);
+    }
+
+    /* =====================================================================
+       10. INTERNAL PORTAL — LOGIN, TASK LIST & DETAIL
+       ===================================================================== */
+    .task-card {
+      width: 100%;
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      text-align: left;
+      display: flex; flex-direction: column; gap: 8px;
+      transition: background 140ms ease;
+    }
+    .task-card:active { background: var(--surface-subtle); }
+    .task-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .task-cat { font-family: var(--font-display); font-size: 16px; font-weight: 800; }
+    .task-meta { font-size: 12px; color: var(--ink-secondary); display: flex; flex-wrap: wrap; gap: 6px 12px; }
+
+    /* =====================================================================
+       11. OVERLAYS — PUSH NOTIFICATION, TOAST, CAMERA MODAL, BOTTOM SHEET
+       ===================================================================== */
+    .push-banner {
+      position: absolute;
+      top: 52px; left: 12px; right: 12px;
+      z-index: 120;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.9);
+      border-radius: 20px;
+      padding: 11px 13px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+      display: flex; align-items: flex-start; gap: 10px;
+      transform: translateY(-140%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 320ms var(--ease-out), opacity 220ms ease;
+    }
+    .push-banner.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    .push-app-ico {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-sky));
+      color: #fff; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .push-body h5 { margin: 0; font-family: var(--font-display); font-size: 12.5px; font-weight: 800; }
+    .push-body p { margin: 2px 0 0; font-size: 11.5px; color: var(--ink-secondary); line-height: 1.35; }
+
+    /* Bottom Sheet Modal (LBS / Contact / Branch Picker) */
+    .sheet-backdrop {
+      position: absolute; inset: 0; z-index: 100;
+      background: rgba(15, 23, 42, 0.36);
+      backdrop-filter: blur(3px);
+      opacity: 0; pointer-events: none;
+      transition: opacity 220ms ease;
+      display: flex; align-items: flex-end;
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet-panel {
+      width: 100%;
+      background: var(--surface);
+      border-radius: 28px 28px 0 0;
+      padding: 10px 18px 28px;
+      max-height: 82%;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 300ms var(--ease-out);
+    }
+    .sheet-backdrop.open .sheet-panel { transform: translateY(0); }
+    .sheet-grab {
+      width: 40px; height: 4.5px;
+      border-radius: var(--r-pill);
+      background: rgba(15,23,42,0.16);
+      margin: 0 auto 14px;
+    }
+
+    /* Fullscreen CameraCaptureModal (mirrors CameraCaptureModal.tsx) */
+    .cam-modal {
+      position: absolute; inset: 0; z-index: 130;
+      background: #0B111B;
+      color: #fff;
+      display: flex; flex-direction: column;
+      padding: 54px 16px 28px;
+      transform: translateY(100%);
+      transition: transform 300ms var(--ease-out);
+    }
+    .cam-modal.open { transform: translateY(0); }
+    .cam-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .cam-header h3 { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 800; }
+    .cam-viewfinder {
+      flex: 1;
+      border-radius: 24px;
+      background: radial-gradient(circle at 50% 44%, #25445E 0%, #101A28 72%);
+      position: relative;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px;
+    }
+    .cam-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px);
+      background-size: 33.33% 33.33%;
+      pointer-events: none;
+    }
+    .cam-bracket {
+      position: absolute; width: 32px; height: 32px;
+      border-color: rgba(255,255,255,0.85); border-style: solid; border-width: 0;
+    }
+    .cam-b-tl { top: 18px; left: 18px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 10px; }
+    .cam-b-tr { top: 18px; right: 18px; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 10px; }
+    .cam-b-bl { bottom: 18px; left: 18px; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 10px; }
+    .cam-b-br { bottom: 18px; right: 18px; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 10px; }
+    .cam-status-pill {
+      position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+      padding: 6px 14px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(22, 101, 52, 0.90); color: #DCFCE7;
+    }
+    .cam-status-pill.unstable { background: rgba(146, 64, 14, 0.92); color: #FEF3C7; }
+    .cam-shutter-bar { display: flex; flex-direction: column; gap: 9px; }
+    .cam-light-outline {
+      min-height: 44px; border-radius: var(--r-pill);
+      border: 1.5px solid rgba(255,255,255,0.28);
+      color: #fff; font-weight: 700; font-size: 13.5px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .cam-light-outline:active { background: rgba(255,255,255,0.10); }
+    .cam-cat-silhouette { width: 150px; height: 150px; opacity: 0.92; transition: transform 120ms ease; }
+    @keyframes shakePreview {
+      0%,100% { transform: translate(0,0) rotate(0deg); }
+      25% { transform: translate(-5px,2px) rotate(-2deg); }
+      75% { transform: translate(5px,-2px) rotate(2deg); }
+    }
+    .cam-cat-silhouette.shaking { animation: shakePreview 0.35s linear infinite; }
+  </style>
+</head>
+<body>
+  <button class="mobile-director-fab" id="openDirectorMobile" aria-label="Buka panel kontrol prototipe">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Kontrol
+  </button>
+
+  <div class="studio">
+    <!-- ===============================================================
+         MOBILE DEVICE FRAME (393x852)
+         =============================================================== -->
+    <div class="device-chassis" role="region" aria-label="Pratinjau Aplikasi DR. MEOWW Mobile">
+      <div class="device-screen" id="deviceScreen">
+        <div class="dynamic-island" aria-hidden="true"><div class="island-lens"></div></div>
+        <div class="status-bar on-dark" id="statusBar" aria-hidden="true">
+          <span>9:41</span>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="4.5" width="3" height="7.5" rx="1"/><rect x="9" y="2" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+            <svg width="15" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 4.5a11 11 0 0 1 14 0"/><path d="M3.8 7.5a7 7 0 0 1 8.4 0"/><circle cx="8" cy="10.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+            <svg width="22" height="11" viewBox="0 0 25 12" fill="currentColor"><rect x="0.5" y="0.5" width="21" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity="0.45"/><rect x="2.5" y="2.5" width="17" height="7" rx="1.6"/><path d="M23 4v4a1.5 1.5 0 0 0 0-4z" fill-opacity="0.5"/></svg>
+          </div>
+        </div>
+
+        <!-- Push Notification Banner -->
+        <div class="push-banner" id="pushBanner" role="status" aria-live="polite">
+          <div class="push-app-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="9" r="2.1"/><circle cx="16" cy="9" r="2.1"/><circle cx="5.2" cy="13.5" r="1.8"/><circle cx="18.8" cy="13.5" r="1.8"/><path d="M12 12.2c-3 0-5.4 2.3-5.4 4.7 0 1.7 1.3 2.8 2.9 2.8 1 0 1.7-.4 2.5-.4s1.5.4 2.5.4c1.6 0 2.9-1.1 2.9-2.8 0-2.4-2.4-4.7-5.4-4.7z"/></svg>
+          </div>
+          <div class="push-body">
+            <h5 id="pushTitle">DR. MEOWW</h5>
+            <p id="pushMsg">Status booking diperbarui.</p>
+          </div>
+        </div>
+
+        <!-- ===== SCREEN 1: WELCOME HERO (Ref 08) ===== -->
+        <section class="screen full-bleed active" id="screen-welcome" aria-label="Selamat datang di DR. MEOWW">
+          <div class="mascot-stage">
+            <div class="speech-bubble">Halo Pawrent! Siap tampil wangi?</div>
+            <!-- Original Fluffy 3D-Styled Cat-Cloud Mascot SVG -->
+            <svg class="cat-mascot-svg" viewBox="0 0 220 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <radialGradient id="cloudBody" cx="42%" cy="32%" r="68%">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="68%" stop-color="#F1F7FD"/>
+                  <stop offset="100%" stop-color="#CFE6FA"/>
+                </radialGradient>
+                <radialGradient id="earInner" cx="50%" cy="40%" r="65%">
+                  <stop offset="0%" stop-color="#D7EEFF"/>
+                  <stop offset="100%" stop-color="#85C9F7"/>
+                </radialGradient>
+              </defs>
+              <!-- Cat ears blended softly into cloud silhouette -->
+              <path d="M56 76 C50 38 66 28 84 44 L96 66 Z" fill="url(#cloudBody)"/>
+              <path d="M63 68 C60 46 69 41 79 50 L85 62 Z" fill="url(#earInner)"/>
+              <path d="M164 76 C170 38 154 28 136 44 L124 66 Z" fill="url(#cloudBody)"/>
+              <path d="M157 68 C160 46 151 41 141 50 L135 62 Z" fill="url(#earInner)"/>
+              <!-- Fluffy cloud body -->
+              <path d="M52 128 C30 124 24 94 46 82 C44 62 68 50 86 60 C98 46 122 46 134 60 C152 50 176 62 174 82 C196 94 190 124 168 128 C164 156 138 168 110 168 C82 168 56 156 52 128 Z" fill="url(#cloudBody)"/>
+              <!-- Expressive cute eyes -->
+              <ellipse cx="90" cy="106" rx="7" ry="12" fill="#131927"/>
+              <ellipse cx="130" cy="106" rx="7" ry="12" fill="#131927"/>
+              <circle cx="88" cy="101" r="2.2" fill="#FFFFFF" opacity="0.9"/>
+              <circle cx="128" cy="101" r="2.2" fill="#FFFFFF" opacity="0.9"/>
+              <!-- Tiny nose & calm smile -->
+              <path d="M106 118 Q110 122 114 118 Q110 125 106 118 Z" fill="#529ED1"/>
+              <path d="M100 126 Q105 131 110 126 Q115 131 120 126" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.72"/>
+              <!-- Subtle soft blush -->
+              <ellipse cx="74" cy="120" rx="8" ry="4.5" fill="#93D2FA" opacity="0.45"/>
+              <ellipse cx="146" cy="120" rx="8" ry="4.5" fill="#93D2FA" opacity="0.45"/>
+              <!-- Little floating sparkle bubbles -->
+              <circle cx="42" cy="54" r="5" fill="#FFFFFF" opacity="0.7"/>
+              <circle cx="182" cy="48" r="7" fill="#FFFFFF" opacity="0.55"/>
+              <circle cx="192" cy="68" r="3.5" fill="#FFFFFF" opacity="0.65"/>
+            </svg>
+          </div>
+          <div class="welcome-copy">
+            <h1>DR. MEOWW</h1>
+            <p>Grooming klinis, antar-jemput berbasis jarak, dan pemantauan suhu kucing langsung dari ponsel.</p>
+            <div class="welcome-meta-pill">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              Malang · 08.00–17.00 WIB · Libur Jumat
+            </div>
+          </div>
+          <div class="welcome-actions">
+            <button class="btn btn-dark btn-block" id="btnWelcomeStart">Mulai Sekarang</button>
+            <button class="welcome-link" id="btnWelcomeInternal">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Masuk Portal Driver / Staf Klinik
+            </button>
+          </div>
+        </section>
+
+        <!-- ===== SCREEN 2: CUSTOMER HOME HUB (Refs 01 & 02) ===== -->
+        <section class="screen" id="screen-home" aria-label="Beranda Pelanggan">
+          <header class="app-topbar">
+            <div class="topbar-title-group">
+              <h2>DR. MEOWW</h2>
+              <p id="homeBranchSubtitle">Sukun &amp; Pakis · Kota Malang</p>
+            </div>
+            <button class="portal-chip" id="btnGoInternal" aria-label="Buka portal internal">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Staf
+            </button>
+          </header>
+
+          <!-- Ref 01: Horizontal Micro-Widget Pill Strip -->
+          <div class="micro-strip" id="homeMicroStrip"></div>
+
+          <div class="px stack-md" style="margin-top: 4px;">
+            <!-- Ref 02: Frosted Liquid-Glass Active Pass -->
+            <div class="glass-pass" id="homeGlassPass"></div>
+
+            <!-- Ref 01: Asymmetric Bento Hub -->
+            <div class="bento-grid">
+              <div class="bento-ring-card">
+                <div>
+                  <span style="font-size:11px;font-weight:700;color:var(--ink-muted);">Kapasitas Hari Ini</span>
+                  <div style="font-family:var(--font-display);font-size:14px;font-weight:800;margin-top:1px;" id="ringCardTitle">Terjadwal</div>
+                </div>
+                <div class="ring-wrap">
+                  <svg viewBox="0 0 120 120" width="112" height="112" aria-hidden="true">
+                    <circle cx="60" cy="60" r="46" fill="none" stroke="#E2E8F0" stroke-width="11"/>
+                    <!-- Segment 1: Sukun -->
+                    <circle id="ringSegSukun" cx="60" cy="60" r="46" fill="none" stroke="#236C98" stroke-width="11" stroke-linecap="round"
+                      stroke-dasharray="145 289" transform="rotate(-90 60 60)"/>
+                    <!-- Segment 2: Pakis -->
+                    <circle id="ringSegPakis" cx="60" cy="60" r="46" fill="none" stroke="#3AB4FE" stroke-width="11" stroke-linecap="round"
+                      stroke-dasharray="78 289" stroke-dashoffset="-155" transform="rotate(-90 60 60)"/>
+                  </svg>
+                  <div class="ring-center">
+                    <span class="ring-num tabular" id="ringPercent">74%</span>
+                    <span class="ring-cap" id="ringSlotsLabel">22 / 30 ekor</span>
+                  </div>
+                </div>
+                <div class="ring-legend">
+                  <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#236C98;margin-right:4px;"></span>Sukun</span>
+                  <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3AB4FE;margin-right:4px;"></span>Pakis</span>
+                </div>
+              </div>
+
+              <div class="bento-stack">
+                <button class="bento-mini-card" id="btnOpenLbsSheet">
+                  <div class="bento-badge" style="background:var(--primary-surface);color:var(--primary);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  </div>
+                  <div>
+                    <h4>Cek Ongkir LBS</h4>
+                    <p id="bentoLbsPreview">Mulai Rp 5.000 · Haversine</p>
+                  </div>
+                </button>
+                <button class="bento-mini-card" id="btnOpenContactSheet">
+                  <div class="bento-badge" style="background:var(--ok-bg);color:var(--ok-text);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  </div>
+                  <div>
+                    <h4>Hubungi Cabang</h4>
+                    <p>WhatsApp &amp; Telepon 1-tap</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Inset-Grouped Cabang Operasional -->
+            <div>
+              <p class="section-eyebrow">
+                <span>Cabang Operasional Malang</span>
+                <span class="tabular" style="font-weight:600;color:var(--ink-muted);">08.00–17.00 WIB</span>
+              </p>
+              <div class="inset-group" id="homeBranchList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== SCREEN 3: PAKET & TARIF (Ref 03) ===== -->
+        <section class="screen" id="screen-catalog" aria-label="Katalog Paket dan Tarif" style="padding-bottom: 152px;">
+          <header class="app-topbar">
+            <div class="topbar-title-group">
+              <h2>Paket &amp; Tarif</h2>
+              <p>Pilih layanan sesuai kebutuhan bulu &amp; bobot</p>
+            </div>
+          </header>
+
+          <div class="px stack-md">
+            <!-- Ref 03: Floating Segmented Pill Switcher -->
+            <div class="seg-control" role="tablist" aria-label="Pilih Paket Grooming" id="catalogSegControl"></div>
+
+            <div class="pkg-stat-strip" id="catalogStatStrip"></div>
+
+            <div>
+              <p class="section-eyebrow"><span>Kategori Bobot Kucing</span><span>Pilih untuk pesan</span></p>
+              <div class="stack-sm" id="catalogTierCards"></div>
+            </div>
+
+            <!-- Ref 03: Hairline Summary Card -->
+            <div class="surface-card stack-md" style="padding:0;overflow:hidden;">
+              <div style="padding:14px 16px 8px;">
+                <h4 style="margin:0;font-family:var(--font-display);font-size:14px;font-weight:800;">Termasuk dalam Paket</h4>
+              </div>
+              <div id="catalogFeaturesList"></div>
+            </div>
+
+            <div class="inset-group">
+              <div class="inset-row" style="background:var(--surface-subtle);">
+                <strong style="font-size:12.5px;font-family:var(--font-display);">Skema Ongkir Kurir (LBS)</strong>
+                <span class="pill pill-info">Haversine GPS</span>
+              </div>
+              <div class="inset-row"><span style="font-size:13px;color:var(--ink-secondary);">Zona 1 (1 – 4 km)</span><strong class="tabular" style="font-size:13px;">Rp 5.000</strong></div>
+              <div class="inset-row"><span style="font-size:13px;color:var(--ink-secondary);">Zona 2 (5 km)</span><strong class="tabular" style="font-size:13px;">Rp 10.000</strong></div>
+              <div class="inset-row"><span style="font-size:13px;color:var(--ink-secondary);">Zona 3 (6 – 7 km)</span><strong class="tabular" style="font-size:13px;">Rp 15.000</strong></div>
+              <div class="inset-row"><span style="font-size:13px;color:var(--ink-secondary);">Zona 4 (&gt; 7 km)</span><strong class="tabular" style="font-size:13px;">+Rp 2.500 / km</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sticky Floating Pill CTA for Catalog (Ref 03) -->
+        <div class="sticky-cta-bar" id="catalogStickyCta">
+          <button class="btn btn-dark btn-block" id="btnCatalogBook">Pesan Paket</button>
+        </div>
+
+        <!-- ===== SCREEN 4: RESERVASI 3 LANGKAH (Refs 04 & 07) ===== -->
+        <section class="screen" id="screen-booking" aria-label="Reservasi Grooming">
+          <header class="app-topbar">
+            <div class="topbar-title-group">
+              <h2>Reservasi</h2>
+              <p id="bookingStepLabel">Langkah 1 dari 3 · Jadwal &amp; Cabang</p>
+            </div>
+            <button class="circle-icon-btn" id="btnBookingReset" aria-label="Atur ulang formulir">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </button>
+          </header>
+
+          <div class="step-progress"><div class="step-progress-fill" id="bookingProgressFill" style="width:33.3%"></div></div>
+
+          <div class="px stack-md" style="margin-top:8px;" id="bookingAlerts"></div>
+
+          <!-- Booking Step Content Rendered Dynamically -->
+          <div class="px stack-md" style="margin-top:4px;" id="bookingBody"></div>
+
+          <div class="px" style="margin-top:16px;display:flex;gap:10px;" id="bookingNavBtns"></div>
+        </section>
+
+        <!-- ===== SCREEN 5: LACAK & BUKTI LAYANAN (Ref 05) ===== -->
+        <section class="screen" id="screen-tracking" aria-label="Lacak Status Booking">
+          <header class="app-topbar">
+            <div class="topbar-title-group">
+              <h2>Lacak Booking</h2>
+              <p>Pantau progres grooming &amp; hasil skrining</p>
+            </div>
+            <button class="circle-icon-btn" id="btnRefreshTrack" aria-label="Muat ulang status">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+          </header>
+
+          <div class="px stack-md">
+            <div class="search-pill-bar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="trackCodeInput" type="text" placeholder="DMW-849201" aria-label="Kode Booking" />
+              <button class="btn btn-dark" id="btnTrackSearch">Cari</button>
+            </div>
+
+            <div class="chip-wrap" id="trackQuickChips"></div>
+
+            <div id="trackContent" class="stack-md"></div>
+          </div>
+        </section>
+
+        <!-- ===== SCREEN 6: INTERNAL LOGIN ===== -->
+        <section class="screen no-dock" id="screen-internal-login" aria-label="Login Portal Internal">
+          <header class="app-topbar">
+            <button class="circle-icon-btn" id="btnLoginBack" aria-label="Kembali ke beranda pelanggan">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="topbar-title-group" style="flex:1;margin-left:4px;">
+              <h2 style="font-size:19px;">Portal Internal</h2>
+              <p>Akses Driver &amp; Staf Klinik</p>
+            </div>
+          </header>
+
+          <div class="px stack-md">
+            <div class="surface-card stack-md">
+              <div>
+                <p class="section-eyebrow" style="margin-left:0;">Pilih Cabang Operasional</p>
+                <div class="seg-control" id="loginBranchSeg">
+                  <button class="seg-btn active" data-branch="sukun">Cabang Sukun</button>
+                  <button class="seg-btn" data-branch="pakis">Cabang Pakis</button>
+                </div>
+              </div>
+
+              <div id="loginErrorBox" style="display:none;"></div>
+
+              <div class="field">
+                <label for="loginEmail">Email Akun Internal</label>
+                <input id="loginEmail" type="email" value="staf.sukun@drmeoww.id" placeholder="nama@drmeoww.id" />
+              </div>
+              <div class="field">
+                <label for="loginPass">Kata Sandi</label>
+                <input id="loginPass" type="password" value="••••••••" placeholder="Masukkan kata sandi" />
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;">
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;">Ingat Sesi Saya</div>
+                  <div style="font-size:11px;color:var(--ink-muted);">Tersimpan aman via SecureStore</div>
+                </div>
+                <button class="ios-switch on" id="loginKeepSwitch" role="switch" aria-checked="true" aria-label="Ingat sesi saya"></button>
+              </div>
+
+              <button class="btn btn-dark btn-block" id="btnDoLogin">Masuk ke Daftar Tugas</button>
+            </div>
+
+            <div>
+              <p class="section-eyebrow"><span>Simulasi Masuk Cepat (Demo)</span></p>
+              <div class="stack-sm">
+                <button class="btn btn-soft btn-block" id="btnDemoStaff">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                  Masuk sebagai Staf Klinik (Skrining)
+                </button>
+                <button class="btn btn-ghost btn-block" id="btnDemoDriver">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                  Masuk sebagai Driver Kurir
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== SCREEN 7: INTERNAL TASK LIST ===== -->
+        <section class="screen" id="screen-internal-tasks" aria-label="Daftar Tugas Cabang">
+          <header class="app-topbar">
+            <div class="topbar-title-group">
+              <h2>Tugas Cabang</h2>
+              <p id="internalSubtitle">Staf Klinik · Cabang Sukun</p>
+            </div>
+            <button class="portal-chip" id="btnInternalLogout" style="color:var(--danger-text);">
+              Keluar
+            </button>
+          </header>
+
+          <div class="px stack-md">
+            <!-- Live Role & Branch Switcher for seamless prototype preview -->
+            <div class="seg-control" id="internalRoleSeg">
+              <button class="seg-btn active" data-role="staff">Staf Klinik</button>
+              <button class="seg-btn" data-role="driver">Driver Kurir</button>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div class="chip-wrap" id="internalBranchChips"></div>
+            </div>
+
+            <div id="internalOfflineBanner"></div>
+
+            <div class="chip-wrap" id="internalFilterChips"></div>
+
+            <div class="stack-sm" id="internalTasksList"></div>
+          </div>
+        </section>
+
+        <!-- ===== SCREEN 8: INTERNAL TASK DETAIL (Role-Adaptive + Dial Ref 07) ===== -->
+        <section class="screen no-dock" id="screen-internal-detail" aria-label="Detail Tugas Internal">
+          <header class="app-topbar">
+            <button class="circle-icon-btn" id="btnDetailBack" aria-label="Kembali ke daftar tugas">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="topbar-title-group" style="flex:1;margin-left:4px;">
+              <h2 id="detailHeaderCode" style="font-size:18px;">DMW-849201</h2>
+              <p id="detailHeaderRole">Mode Staf Klinik</p>
+            </div>
+            <span class="pill pill-info" id="detailBranchBadge">Sukun</span>
+          </header>
+
+          <div class="px stack-md" id="detailBody"></div>
+        </section>
+
+        <!-- Floating Bottom Dock (Ref 06) -->
+        <div class="floating-dock-wrap" id="floatingDockWrap">
+          <nav class="floating-dock" id="floatingDock" aria-label="Navigasi Utama"></nav>
+        </div>
+
+        <!-- Bottom Sheet Modal (LBS Estimator & Contact Cabang) -->
+        <div class="sheet-backdrop" id="sheetBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+          <div class="sheet-panel" id="sheetPanel">
+            <div class="sheet-grab"></div>
+            <div id="sheetContent"></div>
+          </div>
+        </div>
+
+        <!-- Fullscreen CameraCaptureModal -->
+        <div class="cam-modal" id="camModal" role="dialog" aria-modal="true" aria-label="Ambil Foto Bukti">
+          <div class="cam-header">
+            <h3>Ambil Foto Bukti</h3>
+            <button class="btn btn-sm" id="btnCamClose" style="background:rgba(255,255,255,0.14);color:#fff;min-height:36px;">Tutup</button>
+          </div>
+          <div class="cam-viewfinder">
+            <div class="cam-grid"></div>
+            <div class="cam-bracket cam-b-tl"></div>
+            <div class="cam-bracket cam-b-tr"></div>
+            <div class="cam-bracket cam-b-bl"></div>
+            <div class="cam-bracket cam-b-br"></div>
+            <div class="cam-status-pill" id="camStabilityPill">
+              <span class="dot"></span>
+              <span id="camStabilityText">Ponsel stabil</span>
+            </div>
+            <svg class="cam-cat-silhouette" id="camCatSvg" viewBox="0 0 180 180" fill="none" aria-hidden="true">
+              <circle cx="90" cy="94" r="56" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
+              <path d="M52 62 L44 26 L76 46 Z" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.6)" stroke-width="2"/>
+              <path d="M128 62 L136 26 L104 46 Z" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.6)" stroke-width="2"/>
+              <circle cx="72" cy="88" r="6" fill="#FFFFFF"/>
+              <circle cx="108" cy="88" r="6" fill="#FFFFFF"/>
+              <path d="M84 102 Q90 107 96 102" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M40 94 L62 97 M40 106 L62 104 M140 94 L118 97 M140 106 L118 104" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="cam-shutter-bar">
+            <button class="cam-light-outline" id="btnToggleStability">Simulasikan Ponsel Bergoyang (Accelerometer)</button>
+            <button class="btn btn-primary btn-block" id="btnCamCapture">Ambil Foto</button>
+            <button class="cam-light-outline" id="btnCamMock">Pilih Foto Simulasi (Emulator)</button>
+          </div>
+        </div>
+
+        <div class="home-indicator on-dark" id="homeIndicator" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- ===============================================================
+         DESKTOP PROTOTYPE DIRECTOR PANEL
+         =============================================================== -->
+    <aside class="director" id="directorPanel" aria-label="Panel Kontrol Prototipe">
+      <div class="director-brand">
+        <div class="director-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="9" r="2.1"/><circle cx="16" cy="9" r="2.1"/><circle cx="5.2" cy="13.5" r="1.8"/><circle cx="18.8" cy="13.5" r="1.8"/><path d="M12 12.2c-3 0-5.4 2.3-5.4 4.7 0 1.7 1.3 2.8 2.9 2.8 1 0 1.7-.4 2.5-.4s1.5.4 2.5.4c1.6 0 2.9-1.1 2.9-2.8 0-2.4-2.4-4.7-5.4-4.7z"/></svg>
+        </div>
+        <div>
+          <h1>DR. MEOWW Prototype</h1>
+          <p>Interactive 8-Screen Studio</p>
+        </div>
+        <button class="dir-close-mobile" id="closeDirectorMobile">Tutup</button>
+      </div>
+
+      <div>
+        <p class="dir-section-title">Navigasi Customer</p>
+        <div class="dir-nav-grid" id="dirCustNav">
+          <button class="dir-btn active" data-goto="welcome">Welcome Hero</button>
+          <button class="dir-btn" data-goto="home">Beranda Hub</button>
+          <button class="dir-btn" data-goto="catalog">Paket &amp; Tarif</button>
+          <button class="dir-btn" data-goto="booking">Reservasi 3 Step</button>
+          <button class="dir-btn" data-goto="tracking" style="grid-column:span 2;">Lacak &amp; Bukti Layanan</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="dir-section-title">Portal Internal (Staf / Driver)</p>
+        <div class="dir-nav-grid" id="dirIntNav">
+          <button class="dir-btn" data-goto="internal-login">Login Internal</button>
+          <button class="dir-btn" data-goto="internal-tasks">Daftar Tugas</button>
+          <button class="dir-btn" data-goto="internal-detail" style="grid-column:span 2;">Detail Tugas &amp; Skrining</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="dir-section-title">Simulasi Skenario Live</p>
+        <div class="dir-toggle-row">
+          <span>Hari Jumat (Libur)</span>
+          <button class="ios-switch" id="simFridaySwitch" role="switch" aria-checked="false" aria-label="Simulasi hari Jumat libur"></button>
+        </div>
+        <div class="dir-toggle-row">
+          <span>Mode Offline (Queue)</span>
+          <button class="ios-switch" id="simOfflineSwitch" role="switch" aria-checked="false" aria-label="Simulasi mode offline"></button>
+        </div>
+      </div>
+
+      <div class="dir-meta-card" id="dirMetaCard">
+        <span class="dir-meta-tag" id="dirMetaTag">Ref 08 · Hero Storytelling</span>
+        <p id="dirMetaDesc">Gradasi Sky Blue atmosferik dengan maskot kucing-awan lembut dan hirarki CTA tunggal.</p>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    /* =====================================================================
+       A. EXACT BUSINESS CONSTANTS & PURE LOGIC (mirrors mobile-dr-meow/src)
+       ===================================================================== */
+    const BRANCHES = {
+      sukun: {
+        id: 'sukun',
+        name: 'Cabang Sukun',
+        short: 'Sukun',
+        address: 'Perumahan La Vella No. 29, Bakalankrajan, Sukun, Malang',
+        phone: '6287877373987',
+        phoneDisplay: '0878-7737-3987',
+        coordinates: { latitude: -7.9942, longitude: 112.6186 },
+        capacity: { booked: 14, max: 18 },
+      },
+      pakis: {
+        id: 'pakis',
+        name: 'Cabang Pakis',
+        short: 'Pakis',
+        address: 'Perumahan Kota Mandala No. A10, Kedungrejo, Pakis, Malang',
+        phone: '6285117551514',
+        phoneDisplay: '0851-1755-1514',
+        coordinates: { latitude: -7.9545, longitude: 112.6841 },
+        capacity: { booked: 8, max: 12 },
+      },
+    };
+
+    const DEFAULT_FALLBACK_COORDS = { latitude: -7.9784, longitude: 112.6318 };
+    const CLINICAL_TEMP_RANGE = { MIN: 37.8, MAX: 39.2 };
+
+    const TIME_SLOTS = [
+      '08:00 - 09:00',
+      '09:00 - 10:00',
+      '10:00 - 11:00',
+      '11:00 - 12:00',
+      '13:00 - 14:00',
+      '14:00 - 15:00',
+      '15:00 - 16:00',
+    ];
+
+    const PACKAGE_PRICES = {
+      komplit: { XS: 50000, S: 55000, M_L: 60000, XL: 65000 },
+      hair_skin: { XS: 50000, S: 55000, M_L: 60000, XL: 65000 },
+      sensitive_skin: { XS: 60000, S: 60000, M_L: 65000, XL: 70000 },
+    };
+
+    const PACKAGE_META = {
+      komplit: {
+        label: 'Grooming Komplit',
+        short: 'Komplit',
+        duration: '60 mnt',
+        desc: 'Perawatan menyeluruh agar bulu bersih, wangi, dan rapi.',
+        features: [
+          'Cek suhu vital & skrining telinga',
+          'Mandi sampo premium + degreaser',
+          'Potong kuku & bersihkan area mata',
+          'Blower rendah bising & sisir finishing',
+        ],
+      },
+      hair_skin: {
+        label: 'Hair & Skin',
+        short: 'Hair & Skin',
+        duration: '65 mnt',
+        desc: 'Fokus nutrisi kulit & kilau bulu untuk kucing rontok.',
+        features: [
+          'Cek suhu vital & kondisi kulit',
+          'Sampo anti-rontok & vitamin bulu',
+          'Conditioner pelembap kulit lembut',
+          'Deshedding ringan & blower finishing',
+        ],
+      },
+      sensitive_skin: {
+        label: 'Sensitive Skin',
+        short: 'Sensitive',
+        duration: '70 mnt',
+        desc: 'Formula hypoallergenic lembut untuk kulit sensitif/jamur.',
+        features: [
+          'Skrining klinis kulit menyeluruh',
+          'Sampo medis hypoallergenic bebas parfum',
+          'Bilas air hangat suhu stabil',
+          'Pengeringan lembut & catatan klinis',
+        ],
+      },
+    };
+
+    const WEIGHT_LABELS = {
+      XS: 'XS (< 1,5 kg)',
+      S: 'S (< 2 kg)',
+      M_L: 'M/L (2 – 5 kg)',
+      XL: 'XL (> 5 kg)',
+    };
+
+    const SERVICE_METHODS = {
+      drop_off: { label: 'Drop Off', sub: 'Antar sendiri ke cabang', courier: false },
+      on_site: { label: 'On Site', sub: 'Datang & tunggu di klinik', courier: false },
+      pick_up_delivery: { label: 'Antar-Jemput', sub: 'Dijemput kurir DR. MEOWW', courier: true },
+      house_call: { label: 'House Call', sub: 'Groomer datang ke rumah', courier: true },
+    };
+
+    const GROOMING_ORDER = ['waiting', 'bathing', 'drying_finishing', 'ready'];
+    const GROOMING_LABELS = {
+      waiting: 'Menunggu Antrian',
+      bathing: 'Sedang Dimandikan',
+      drying_finishing: 'Blower / Finishing',
+      ready: 'Siap Diambil / Diantar',
+    };
+    const GROOMING_SHORT = {
+      waiting: 'Menunggu',
+      bathing: 'Mandi',
+      drying_finishing: 'Blower',
+      ready: 'Siap',
+    };
+
+    const DISPATCH_ORDER = ['assigned', 'heading_to_location', 'picked_up', 'delivering_home', 'completed'];
+    const DISPATCH_LABELS = {
+      assigned: 'Kurir Ditugaskan',
+      heading_to_location: 'Menuju Lokasi',
+      picked_up: 'Kucing Diambil',
+      delivering_home: 'Diantar Pulang',
+      completed: 'Selesai',
+    };
+    const DISPATCH_SHORT = {
+      assigned: 'Tugas',
+      heading_to_location: 'Menuju',
+      picked_up: 'Diambil',
+      delivering_home: 'Diantar',
+      completed: 'Selesai',
+    };
+
+    const TEMPERAMENT_LABELS = { normal: 'Normal', anxious: 'Cemas', aggressive: 'Agresif' };
+
+    const DELIVERY_FEE_RULES = {
+      ZONE_1_MAX_KM: 4,
+      ZONE_1_FEE: 5000,
+      ZONE_2_KM: 5,
+      ZONE_2_FEE: 10000,
+      ZONE_3_MAX_KM: 7,
+      ZONE_3_FEE: 15000,
+      EXTRA_PER_KM: 2500,
+      FRIDAY_DAY_INDEX: 5,
+    };
+
+    const LBS_SIMULATION_POINTS = {
+      gps: { id: 'gps', label: 'GPS Perangkat', coordinates: { latitude: -7.9791, longitude: 112.6305 } },
+      pusat_malang: { id: 'pusat_malang', label: 'Alun-Alun Malang', coordinates: DEFAULT_FALLBACK_COORDS },
+      zona_1: { id: 'zona_1', label: 'Zona 1 (<=4 km Sukun)', coordinates: { latitude: -7.982, longitude: 112.621 } },
+      zona_2: { id: 'zona_2', label: 'Zona 2 (~4.6 km Sukun)', coordinates: { latitude: -7.955, longitude: 112.63 } },
+      zona_3: { id: 'zona_3', label: 'Zona 3 (~6.2 km Sukun)', coordinates: { latitude: -7.94, longitude: 112.632 } },
+      zona_4: { id: 'zona_4', label: 'Zona 4 (>7 km)', coordinates: { latitude: -7.91, longitude: 112.64 } },
+    };
+
+    function toRadians(deg) { return (deg * Math.PI) / 180; }
+
+    function isFridayBlocked(dateIso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateIso).trim());
+      if (m) {
+        const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+        return !Number.isNaN(d.getTime()) && d.getUTCDay() === DELIVERY_FEE_RULES.FRIDAY_DAY_INDEX;
+      }
+      const p = new Date(dateIso);
+      return !Number.isNaN(p.getTime()) && p.getDay() === DELIVERY_FEE_RULES.FRIDAY_DAY_INDEX;
+    }
+
+    function isTempNormal(tempC) {
+      return tempC >= CLINICAL_TEMP_RANGE.MIN && tempC <= CLINICAL_TEMP_RANGE.MAX;
+    }
+
+    function calculateDistanceKm(origin, dest) {
+      const R = 6371;
+      const dLat = toRadians(dest.latitude - origin.latitude);
+      const dLng = toRadians(dest.longitude - origin.longitude);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRadians(origin.latitude)) *
+        Math.cos(toRadians(dest.latitude)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.round(R * c * 100) / 100;
+    }
+
+    function calculateDeliveryFee(distanceKm) {
+      if (distanceKm <= 0) return 0;
+      if (distanceKm <= DELIVERY_FEE_RULES.ZONE_1_MAX_KM) return DELIVERY_FEE_RULES.ZONE_1_FEE;
+      if (Math.ceil(distanceKm) === DELIVERY_FEE_RULES.ZONE_2_KM) return DELIVERY_FEE_RULES.ZONE_2_FEE;
+      if (distanceKm <= DELIVERY_FEE_RULES.ZONE_3_MAX_KM) return DELIVERY_FEE_RULES.ZONE_3_FEE;
+      const extraKm = Math.ceil(distanceKm - DELIVERY_FEE_RULES.ZONE_3_MAX_KM);
+      return DELIVERY_FEE_RULES.ZONE_3_FEE + extraKm * DELIVERY_FEE_RULES.EXTRA_PER_KM;
+    }
+
+    function normalizePhoneTo62(rawPhone) {
+      const digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('62')) return digits;
+      if (digits.startsWith('0')) return '62' + digits.slice(1);
+      return '62' + digits;
+    }
+
+    function weightKgToCategory(kg) {
+      if (kg < 1.5) return 'XS';
+      if (kg < 2.0) return 'S';
+      if (kg <= 5.0) return 'M_L';
+      return 'XL';
+    }
+
+    function formatRp(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    /* Inline SVG Proof Photo generator (zero external broken links) */
+    function makeProofPhotoSvg(catName, tempC, timestamp, tone) {
+      const bg1 = tone === 'warm' ? '#FDE68A' : '#BAE6FD';
+      const bg2 = tone === 'warm' ? '#FFFBEB' : '#F0F9FF';
+      const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">' +
+        '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0%" stop-color="' + bg1 + '"/><stop offset="100%" stop-color="' + bg2 + '"/>' +
+        '</linearGradient></defs>' +
+        '<rect width="640" height="400" fill="url(#g)"/>' +
+        '<circle cx="520" cy="70" r="95" fill="#FFFFFF" opacity="0.45"/>' +
+        '<rect x="140" y="255" width="360" height="120" rx="28" fill="#FFFFFF" opacity="0.82"/>' +
+        '<path d="M235 162 L218 100 L282 132 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="5"/>' +
+        '<path d="M405 162 L422 100 L358 132 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="5"/>' +
+        '<ellipse cx="320" cy="212" rx="108" ry="86" fill="#FFFFFF" stroke="#94A3B8" stroke-width="5"/>' +
+        '<circle cx="282" cy="202" r="10" fill="#1E293B"/>' +
+        '<circle cx="358" cy="202" r="10" fill="#1E293B"/>' +
+        '<path d="M312 222 Q320 229 328 222" stroke="#236C98" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+        '<text x="320" y="328" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#0F172A">Bukti Kondisi · ' + catName + '</text>' +
+        '<text x="320" y="356" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#475569">Suhu ' + tempC.toFixed(1) + '°C · ' + timestamp + '</text>' +
+        '</svg>';
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    /* =====================================================================
+       B. SHARED PROTOTYPE STATE (Customer <-> Internal Live Sync)
+       ===================================================================== */
+    const UPCOMING_DATES = [
+      { iso: '2026-12-31', day: 'Kam', num: '31', full: 'Kamis, 31 Des 2026' },
+      { iso: '2027-01-01', day: 'Jum', num: '01', full: 'Jumat, 1 Jan 2027' },
+      { iso: '2027-01-02', day: 'Sab', num: '02', full: 'Sabtu, 2 Jan 2027' },
+      { iso: '2027-01-03', day: 'Min', num: '03', full: 'Minggu, 3 Jan 2027' },
+      { iso: '2027-01-04', day: 'Sen', num: '04', full: 'Senin, 4 Jan 2027' },
+      { iso: '2027-01-05', day: 'Sel', num: '05', full: 'Selasa, 5 Jan 2027' },
+      { iso: '2027-01-06', day: 'Rab', num: '06', full: 'Rabu, 6 Jan 2027' },
+    ];
+
+    const state = {
+      screen: 'welcome',
+      simFriday: false,
+      isOffline: false,
+      offlineQueue: [],
+
+      /* Catalog */
+      catalogPkg: 'komplit',
+      catalogWeight: 'M_L',
+
+      /* Booking Form */
+      bookingStep: 1,
+      bookingError: null,
+      form: {
+        branchId: 'sukun',
+        serviceMethod: 'pick_up_delivery',
+        bookingDate: '2026-12-31',
+        timeSlotIndex: 2, // 10:00 - 11:00
+        catName: '',
+        weightKg: 3.4,
+        packageId: 'komplit',
+        temperament: 'normal',
+        simulationId: 'pusat_malang',
+        customerName: '',
+        customerPhone: '',
+      },
+
+      /* Tracking */
+      lastBookingCode: 'DMW-849201',
+      activeTrackingCode: 'DMW-849201',
+
+      /* Internal Portal */
+      internalSession: null, // { role: 'staff'|'driver', branchId: 'sukun'|'pakis', email }
+      loginBranch: 'sukun',
+      loginKeep: true,
+      internalRoleView: 'staff',
+      internalBranchFilter: 'sukun',
+      internalStatusFilter: 'all',
+      activeTaskId: 'DMW-849201',
+
+      /* Camera Modal */
+      camStable: true,
+
+      /* Shared Bookings Store */
+      bookings: [
+        {
+          bookingCode: 'DMW-849201',
+          catName: 'Mochi',
+          customerName: 'Nadia Putri',
+          customerPhone: '6281234567890',
+          branchId: 'sukun',
+          packageId: 'komplit',
+          weightCategory: 'M_L',
+          serviceMethod: 'pick_up_delivery',
+          bookingDate: '2026-12-31',
+          timeSlot: '10:00 - 11:00',
+          temperament: 'normal',
+          groomingStatus: 'bathing',
+          dispatchStatus: 'picked_up',
+          temperatureC: 38.4,
+          distanceKm: 2.31,
+          deliveryFee: 5000,
+          packagePrice: 60000,
+          coordinates: { latitude: -7.9784, longitude: 112.6318 },
+          notes: 'Bulu agak kusut di bagian leher.',
+          photoUrl: makeProofPhotoSvg('Mochi', 38.4, '10:18 WIB', 'sky'),
+        },
+        {
+          bookingCode: 'DMW-731504',
+          catName: 'Milo',
+          customerName: 'Raka Mahendra',
+          customerPhone: '6285643219870',
+          branchId: 'sukun',
+          packageId: 'sensitive_skin',
+          weightCategory: 'XL',
+          serviceMethod: 'drop_off',
+          bookingDate: '2026-12-31',
+          timeSlot: '11:00 - 12:00',
+          temperament: 'anxious',
+          groomingStatus: 'waiting',
+          dispatchStatus: null,
+          temperatureC: 39.6,
+          distanceKm: 0,
+          deliveryFee: 0,
+          packagePrice: 70000,
+          coordinates: null,
+          notes: 'Suhu awal tinggi, mohon konfirmasi pemilik sebelum mandi.',
+          photoUrl: null,
+        },
+        {
+          bookingCode: 'DMW-612098',
+          catName: 'Luna',
+          customerName: 'Sinta Wijaya',
+          customerPhone: '6281987654321',
+          branchId: 'pakis',
+          packageId: 'hair_skin',
+          weightCategory: 'S',
+          serviceMethod: 'house_call',
+          bookingDate: '2026-12-31',
+          timeSlot: '09:00 - 10:00',
+          temperament: 'normal',
+          groomingStatus: 'ready',
+          dispatchStatus: 'delivering_home',
+          temperatureC: 38.2,
+          distanceKm: 3.12,
+          deliveryFee: 5000,
+          packagePrice: 55000,
+          coordinates: { latitude: -7.968, longitude: 112.662 },
+          notes: 'Grooming selesai, wangi & tenang.',
+          photoUrl: makeProofPhotoSvg('Luna', 38.2, '09:54 WIB', 'sky'),
+        },
+        {
+          bookingCode: 'DMW-590342',
+          catName: 'Oyen',
+          customerName: 'Bagas Pratama',
+          customerPhone: '6287711223344',
+          branchId: 'pakis',
+          packageId: 'komplit',
+          weightCategory: 'XS',
+          serviceMethod: 'on_site',
+          bookingDate: '2026-12-31',
+          timeSlot: '13:00 - 14:00',
+          temperament: 'aggressive',
+          groomingStatus: 'drying_finishing',
+          dispatchStatus: null,
+          temperatureC: 38.7,
+          distanceKm: 0,
+          deliveryFee: 0,
+          packagePrice: 50000,
+          coordinates: null,
+          notes: 'Gunakan handuk pelindung saat pengeringan.',
+          photoUrl: null,
+        },
+      ],
+    };
+
+    const SCREEN_META = {
+      welcome: {
+        tag: 'Ref 08 · Hero Storytelling',
+        desc: 'Gradasi atmosferik Sky Blue memudar mulus ke putih, maskot kucing-awan 3D ramah dengan speech bubble, dan CTA tunggal.',
+      },
+      home: {
+        tag: 'Ref 01 & 02 · Bento + Liquid Glass',
+        desc: 'Micro-widget strip di atas, kartu pas booking frosted glass Sky Blue, radial ring kapasitas klinik, dan bento aksi cepat.',
+      },
+      catalog: {
+        tag: 'Ref 03 · Service & Tier Hierarchy',
+        desc: 'Segmented switcher melayang, strip 3 metrik ringkas, kartu bobot interaktif dengan icon badge, dan sticky pill CTA.',
+      },
+      booking: {
+        tag: 'Ref 04 & 07 · Wheel + Precision Dial',
+        desc: 'Time-slot vertical wheel picker dengan latar sunrise lembut, dial penggaris bobot kucing taktil, dan kalkulator LBS live.',
+      },
+      tracking: {
+        tag: 'Ref 05 · Glowing 4-Orb Timeline',
+        desc: 'Timeline 4 titik status berpendar biru, trek kurir 5 tahap, readout vital 2 kolom, bukti foto, dan kontak 1-tap cabang.',
+      },
+      'internal-login': {
+        tag: 'Auth · SecureStore Portal',
+        desc: 'Pemilih cabang Sukun/Pakis, validasi form inline, switch Ingat Sesi Saya, serta tombol simulasi demo Staf & Driver.',
+      },
+      'internal-tasks': {
+        tag: 'Ref 01 & 05 · Task Queue & Offline',
+        desc: 'Filter status & cabang RLS, hot-switch peran Staf/Driver, banner mode offline dengan antrean pending & sinkronisasi.',
+      },
+      'internal-detail': {
+        tag: 'Ref 07 · Clinical Dial + Camera',
+        desc: 'Role-adaptive: dial suhu presisi 36–41.5°C dengan peringatan klinis untuk Staf, aksi WA/Telp untuk Driver, dan modal kamera stabil.',
+      },
+    };
+
+    /* =====================================================================
+       C. ICON HELPERS (Crisp inline SVGs — zero emojis as UI icons)
+       ===================================================================== */
+    const ICONS = {
+      home: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+      spark: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>',
+      cal: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+      radar: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><circle cx="12" cy="12" r="3"/></svg>',
+      list: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+      user: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+      check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+      clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+      phone: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+      msg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+      cam: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+      alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      pulse: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
+      drop: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+      wind: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>',
+      arrowR: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+    };
+
+    /* =====================================================================
+       D. NOTIFICATION & BOTTOM SHEET HELPERS
+       ===================================================================== */
+    let pushTimer = null;
+    function showPush(title, msg) {
+      document.getElementById('pushTitle').textContent = title;
+      document.getElementById('pushMsg').textContent = msg;
+      const el = document.getElementById('pushBanner');
+      el.classList.add('show');
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => el.classList.remove('show'), 3600);
+    }
+
+    function openSheet(html) {
+      document.getElementById('sheetContent').innerHTML = html;
+      const bd = document.getElementById('sheetBackdrop');
+      bd.classList.add('open');
+      bd.setAttribute('aria-hidden', 'false');
+    }
+    function closeSheet() {
+      const bd = document.getElementById('sheetBackdrop');
+      bd.classList.remove('open');
+      bd.setAttribute('aria-hidden', 'true');
+    }
+    document.getElementById('sheetBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'sheetBackdrop') closeSheet();
+    });
+
+    /* =====================================================================
+       E. NAVIGATION & RENDER ORCHESTRATION
+       ===================================================================== */
+    function navigate(screenName) {
+      state.screen = screenName;
+      document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + screenName);
+      if (target) target.classList.add('active');
+
+      // Status bar & home indicator tone
+      const isDarkChrome = screenName === 'welcome';
+      document.getElementById('statusBar').classList.toggle('on-dark', isDarkChrome);
+      document.getElementById('homeIndicator').classList.toggle('on-dark', false);
+
+      // Floating dock visibility & items
+      renderDock();
+
+      // Catalog sticky CTA bar
+      document.getElementById('catalogStickyCta').classList.toggle('visible', screenName === 'catalog');
+
+      // Director panel active button + live reference metadata
+      document.querySelectorAll('.dir-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.goto === screenName);
+      });
+      const meta = SCREEN_META[screenName];
+      if (meta) {
+        document.getElementById('dirMetaTag').textContent = meta.tag;
+        document.getElementById('dirMetaDesc').textContent = meta.desc;
+      }
+
+      // Close mobile director drawer on navigation
+      document.getElementById('directorPanel').classList.remove('open-mobile');
+
+      // Render active screen data
+      if (screenName === 'home') renderHome();
+      if (screenName === 'catalog') renderCatalog();
+      if (screenName === 'booking') renderBooking();
+      if (screenName === 'tracking') renderTracking();
+      if (screenName === 'internal-tasks') renderInternalTasks();
+      if (screenName === 'internal-detail') renderInternalDetail();
+
+      if (target) target.scrollTop = 0;
+    }
+
+    function renderDock() {
+      const wrap = document.getElementById('floatingDockWrap');
+      const dock = document.getElementById('floatingDock');
+      const custScreens = ['home', 'catalog', 'booking', 'tracking'];
+      if (custScreens.includes(state.screen)) {
+        wrap.classList.add('visible');
+        dock.innerHTML = [
+          { id: 'home', label: 'Beranda', icon: ICONS.home },
+          { id: 'catalog', label: 'Paket', icon: ICONS.spark },
+          { id: 'booking', label: 'Pesan', icon: ICONS.cal },
+          { id: 'tracking', label: 'Lacak', icon: ICONS.radar, dot: Boolean(state.lastBookingCode) },
+        ].map((item) =>
+          '<button class="dock-item ' + (state.screen === item.id ? 'active' : '') + '" data-dock="' + item.id + '" aria-label="' + item.label + '">' +
+            item.icon +
+            (item.dot ? '<span class="dock-badge show"></span>' : '') +
+            '<span>' + item.label + '</span>' +
+          '</button>'
+        ).join('');
+        dock.querySelectorAll('[data-dock]').forEach((btn) => {
+          btn.addEventListener('click', () => navigate(btn.dataset.dock));
+        });
+      } else if (state.screen === 'internal-tasks') {
+        wrap.classList.add('visible');
+        dock.innerHTML =
+          '<button class="dock-item active" data-dock="internal-tasks">' + ICONS.list + '<span>Daftar Tugas</span></button>' +
+          '<button class="dock-item" data-dock="home">' + ICONS.user + '<span>Mode Tamu</span></button>';
+        dock.querySelectorAll('[data-dock]').forEach((btn) => {
+          btn.addEventListener('click', () => navigate(btn.dataset.dock));
+        });
+      } else {
+        wrap.classList.remove('visible');
+      }
+    }
+
+    /* =====================================================================
+       F. RENDER: SCREEN 2 — HOME HUB
+       ===================================================================== */
+    function renderHome() {
+      const strip = document.getElementById('homeMicroStrip');
+      const totalBooked = BRANCHES.sukun.capacity.booked + BRANCHES.pakis.capacity.booked;
+      const totalMax = BRANCHES.sukun.capacity.max + BRANCHES.pakis.capacity.max;
+      const pct = Math.round((totalBooked / totalMax) * 100);
+
+      strip.innerHTML = [
+        {
+          iconBg: state.simFriday ? 'var(--danger-bg)' : 'var(--ok-bg)',
+          iconCol: state.simFriday ? 'var(--danger-text)' : 'var(--ok-text)',
+          icon: ICONS.clock,
+          label: 'Status Hari Ini',
+          val: state.simFriday ? 'Libur Jumat' : 'Buka 08–17',
+        },
+        {
+          iconBg: 'var(--primary-surface)',
+          iconCol: 'var(--primary)',
+          icon: ICONS.spark,
+          label: 'Antrean Aktif',
+          val: state.bookings.length + ' Booking',
+        },
+        {
+          iconBg: 'var(--warn-bg)',
+          iconCol: 'var(--warn-text)',
+          icon: ICONS.pin,
+          label: 'Slot Berikutnya',
+          val: state.simFriday ? 'Sabtu 08:00' : '10:00 WIB',
+        },
+      ].map((p) =>
+        '<div class="micro-pill">' +
+          '<div class="micro-icon" style="background:' + p.iconBg + ';color:' + p.iconCol + ';">' + p.icon + '</div>' +
+          '<div><div class="micro-label">' + p.label + '</div><div class="micro-value tabular">' + p.val + '</div></div>' +
+        '</div>'
+      ).join('');
+
+      document.getElementById('ringPercent').textContent = state.simFriday ? '0%' : pct + '%';
+      document.getElementById('ringSlotsLabel').textContent = state.simFriday ? 'Libur Jumat' : (totalBooked + ' / ' + totalMax + ' ekor');
+      document.getElementById('ringCardTitle').textContent = state.simFriday ? 'Daycare Saja' : 'Terjadwal';
+      document.getElementById('ringSegSukun').style.opacity = state.simFriday ? '0.18' : '1';
+      document.getElementById('ringSegPakis').style.opacity = state.simFriday ? '0.18' : '1';
+
+      // Latest active booking frosted glass pass
+      const latest = state.bookings.find((b) => b.bookingCode === state.lastBookingCode) || state.bookings[0];
+      const stageIdx = GROOMING_ORDER.indexOf(latest.groomingStatus);
+      const passEl = document.getElementById('homeGlassPass');
+      passEl.innerHTML =
+        '<div class="glass-top">' +
+          '<span class="glass-code tabular">' + latest.bookingCode + '</span>' +
+          '<span class="glass-live-tag"><span class="glass-live-dot"></span>' + GROOMING_SHORT[latest.groomingStatus] + '</span>' +
+        '</div>' +
+        '<div class="glass-main">' +
+          '<h3 class="glass-cat-name">' + latest.catName + ' · ' + PACKAGE_META[latest.packageId].short + '</h3>' +
+          '<p class="glass-sub">' + BRANCHES[latest.branchId].name + ' · ' + latest.timeSlot + ' WIB</p>' +
+        '</div>' +
+        '<div class="glass-mini-orbs">' +
+          GROOMING_ORDER.map((s, i) => '<div class="glass-orb-seg ' + (i <= stageIdx ? 'done' : '') + '"></div>').join('') +
+        '</div>' +
+        '<div class="glass-actions">' +
+          '<button class="glass-btn-white" id="btnPassTrack">Lacak Status ' + ICONS.arrowR + '</button>' +
+          '<button class="glass-btn-clear" id="btnPassBook">+ Reservasi</button>' +
+        '</div>';
+      document.getElementById('btnPassTrack').addEventListener('click', () => {
+        state.activeTrackingCode = latest.bookingCode;
+        navigate('tracking');
+      });
+      document.getElementById('btnPassBook').addEventListener('click', () => {
+        state.bookingStep = 1;
+        navigate('booking');
+      });
+
+      // Branch list inset group
+      const branchList = document.getElementById('homeBranchList');
+      branchList.innerHTML = Object.values(BRANCHES).map((br) => {
+        const km = calculateDistanceKm(DEFAULT_FALLBACK_COORDS, br.coordinates);
+        return (
+          '<div class="inset-row">' +
+            '<div style="min-width:0;">' +
+              '<div style="font-family:var(--font-display);font-size:14px;font-weight:800;">' + br.name + '</div>' +
+              '<div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:205px;">' + br.address + '</div>' +
+              '<div class="tabular" style="font-size:11px;font-weight:700;color:var(--primary);margin-top:3px;">~' + km.toFixed(1) + ' km dari Alun-Alun Malang</div>' +
+            '</div>' +
+            '<button class="btn btn-soft btn-sm" data-wa-branch="' + br.id + '" aria-label="Hubungi ' + br.name + '">WA</button>' +
+          '</div>'
+        );
+      }).join('');
+      branchList.querySelectorAll('[data-wa-branch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const br = BRANCHES[btn.dataset.waBranch];
+          showPush('Membuka WhatsApp', 'Menghubungi ' + br.name + ' (' + br.phoneDisplay + ')');
+        });
+      });
+    }
+
+    /* =====================================================================
+       G. RENDER: SCREEN 3 — PAKET & TARIF
+       ===================================================================== */
+    function renderCatalog() {
+      const seg = document.getElementById('catalogSegControl');
+      seg.innerHTML = Object.keys(PACKAGE_META).map((id) =>
+        '<button class="seg-btn ' + (state.catalogPkg === id ? 'active' : '') + '" role="tab" aria-selected="' + (state.catalogPkg === id) + '" data-pkg="' + id + '">' +
+          PACKAGE_META[id].short +
+        '</button>'
+      ).join('');
+      seg.querySelectorAll('[data-pkg]').forEach((btn) => {
+        btn.addEventListener('click', () => { state.catalogPkg = btn.dataset.pkg; renderCatalog(); });
+      });
+
+      const meta = PACKAGE_META[state.catalogPkg];
+      const minPrice = PACKAGE_PRICES[state.catalogPkg].XS;
+
+      document.getElementById('catalogStatStrip').innerHTML =
+        '<div class="pkg-stat-item"><div class="pkg-stat-val tabular">' + meta.duration + '</div><div class="pkg-stat-lbl">Durasi</div></div>' +
+        '<div class="pkg-stat-item"><div class="pkg-stat-val tabular">' + (minPrice / 1000) + 'rb</div><div class="pkg-stat-lbl">Mulai dari</div></div>' +
+        '<div class="pkg-stat-item"><div class="pkg-stat-val">37.8–39.2°</div><div class="pkg-stat-lbl">Cek Suhu</div></div>';
+
+      const cards = document.getElementById('catalogTierCards');
+      const weights = ['XS', 'S', 'M_L', 'XL'];
+      cards.innerHTML = weights.map((w) => {
+        const selected = state.catalogWeight === w;
+        const price = PACKAGE_PRICES[state.catalogPkg][w];
+        return (
+          '<button class="tier-card ' + (selected ? 'selected' : '') + '" data-w="' + w + '">' +
+            '<div class="tier-card-left">' +
+              '<h4>' + WEIGHT_LABELS[w] + '</h4>' +
+              '<p>' + meta.label + ' · ' + meta.duration + '</p>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:10px;">' +
+              '<span class="tier-price tabular">' + formatRp(price) + '</span>' +
+              '<span class="tier-badge">' + (selected ? ICONS.check : ICONS.spark) + '</span>' +
+            '</div>' +
+          '</button>'
+        );
+      }).join('');
+      cards.querySelectorAll('[data-w]').forEach((btn) => {
+        btn.addEventListener('click', () => { state.catalogWeight = btn.dataset.w; renderCatalog(); });
+      });
+
+      document.getElementById('catalogFeaturesList').innerHTML = meta.features.map((f) =>
+        '<div class="inset-row">' +
+          '<span style="font-size:13px;color:var(--ink-secondary);">' + f + '</span>' +
+          '<span style="color:var(--primary);display:grid;place-items:center;">' + ICONS.check + '</span>' +
+        '</div>'
+      ).join('');
+
+      const selPrice = PACKAGE_PRICES[state.catalogPkg][state.catalogWeight];
+      document.getElementById('btnCatalogBook').innerHTML =
+        'Pesan ' + meta.short + ' · ' + state.catalogWeight.replace('_', '/') + ' · <span class="tabular">' + formatRp(selPrice) + '</span> ' + ICONS.arrowR;
+    }
+
+    /* =====================================================================
+       H. RENDER: SCREEN 4 — RESERVASI 3 LANGKAH
+       ===================================================================== */
+    function getBookingComputed() {
+      const f = state.form;
+      const wCat = weightKgToCategory(f.weightKg);
+      const pkgPrice = PACKAGE_PRICES[f.packageId][wCat];
+      const origin = LBS_SIMULATION_POINTS[f.simulationId].coordinates;
+      const dest = BRANCHES[f.branchId].coordinates;
+      const distKm = calculateDistanceKm(origin, dest);
+      const isCourier = SERVICE_METHODS[f.serviceMethod].courier;
+      const deliveryFee = isCourier ? calculateDeliveryFee(distKm) : 0;
+      const fridayBlocked = state.simFriday || isFridayBlocked(f.bookingDate);
+      return { wCat, pkgPrice, distKm, isCourier, deliveryFee, total: pkgPrice + deliveryFee, fridayBlocked };
+    }
+
+    function renderBooking() {
+      const stepLabels = [
+        'Langkah 1 dari 3 · Jadwal & Cabang',
+        'Langkah 2 dari 3 · Profil Kucing & LBS',
+        'Langkah 3 dari 3 · Kontak & Ringkasan',
+      ];
+      document.getElementById('bookingStepLabel').textContent = stepLabels[state.bookingStep - 1];
+      document.getElementById('bookingProgressFill').style.width = (state.bookingStep / 3 * 100) + '%';
+
+      const comp = getBookingComputed();
+      const alertsEl = document.getElementById('bookingAlerts');
+      let alertsHtml = '';
+      if (comp.fridayBlocked) {
+        alertsHtml += '<div class="alert-box alert-danger" role="alert">' + ICONS.alert + '<div><strong>Hari Jumat Libur:</strong> Layanan grooming &amp; kurir tidak beroperasi setiap hari Jumat. Pilih tanggal lain untuk melanjutkan.</div></div>';
+      }
+      if (state.bookingError) {
+        alertsHtml += '<div class="alert-box alert-warn" role="alert">' + ICONS.alert + '<div>' + state.bookingError + '</div></div>';
+      }
+      alertsEl.innerHTML = alertsHtml;
+
+      const body = document.getElementById('bookingBody');
+      const f = state.form;
+
+      if (state.bookingStep === 1) {
+        const slotIdx = f.timeSlotIndex;
+        const visibleIndices = [slotIdx - 2, slotIdx - 1, slotIdx, slotIdx + 1, slotIdx + 2]
+          .filter((i) => i >= 0 && i < TIME_SLOTS.length);
+
+        body.innerHTML =
+          '<div class="surface-card stack-md">' +
+            '<div>' +
+              '<p class="section-eyebrow" style="margin-left:0;">Pilih Cabang</p>' +
+              '<div class="seg-control" id="bkBranchSeg">' +
+                '<button class="seg-btn ' + (f.branchId === 'sukun' ? 'active' : '') + '" data-b="sukun">Cabang Sukun</button>' +
+                '<button class="seg-btn ' + (f.branchId === 'pakis' ? 'active' : '') + '" data-b="pakis">Cabang Pakis</button>' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<p class="section-eyebrow" style="margin-left:0;">Metode Layanan</p>' +
+              '<div class="method-grid" id="bkMethodGrid">' +
+                Object.keys(SERVICE_METHODS).map((m) =>
+                  '<button class="method-card ' + (f.serviceMethod === m ? 'active' : '') + '" data-m="' + m + '">' +
+                    '<span class="m-title">' + SERVICE_METHODS[m].label + '</span>' +
+                    '<span class="m-sub">' + SERVICE_METHODS[m].sub + '</span>' +
+                  '</button>'
+                ).join('') +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<p class="section-eyebrow" style="margin-left:0;">Pilih Tanggal</p>' +
+              '<div class="date-strip" id="bkDateStrip">' +
+                UPCOMING_DATES.map((d) => {
+                  const fri = isFridayBlocked(d.iso);
+                  return (
+                    '<button class="date-pill ' + (fri ? 'friday ' : '') + (f.bookingDate === d.iso ? 'active' : '') + '" data-d="' + d.iso + '">' +
+                      '<span class="d-day">' + d.day + '</span>' +
+                      '<span class="d-num tabular">' + d.num + '</span>' +
+                      (fri ? '<span class="d-tag">Libur</span>' : '') +
+                    '</button>'
+                  );
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          /* Ref 04: Tactile Vertical Time-Slot Wheel Picker */
+          '<div class="wheel-card">' +
+            '<svg class="wheel-cloud" style="top:14px;right:18px;" width="58" height="44" viewBox="0 0 64 48" fill="none"><circle cx="42" cy="18" r="10" fill="#FCD34D"/><path d="M12 36 C4 36 4 24 14 23 C16 14 28 14 31 22 C40 22 42 36 32 36 Z" fill="#FFFFFF"/></svg>' +
+            '<svg class="wheel-cloud" style="bottom:10px;left:12px;" width="52" height="32" viewBox="0 0 64 40" fill="none"><path d="M10 34 C2 34 2 20 13 19 C16 8 32 8 35 19 C48 18 52 34 40 34 Z" fill="#FFFFFF"/></svg>' +
+            '<div style="font-family:var(--font-display);font-size:12.5px;font-weight:800;color:var(--ink-secondary);margin-bottom:4px;">Pilih Jam Kedatangan (WIB)</div>' +
+            '<button class="wheel-arrow-btn" id="btnSlotUp" aria-label="Slot lebih awal">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="18 15 12 9 6 15"/></svg>' +
+            '</button>' +
+            '<div class="wheel-list">' +
+              visibleIndices.map((idx) => {
+                const dist = Math.abs(idx - slotIdx);
+                const cls = dist === 0 ? 'selected' : (dist === 1 ? 'near' : '');
+                return (
+                  '<button class="wheel-slot tabular ' + cls + '" data-slot="' + idx + '">' +
+                    (dist === 0 ? ICONS.clock : '') + TIME_SLOTS[idx] +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>' +
+            '<button class="wheel-arrow-btn" id="btnSlotDown" aria-label="Slot lebih siang">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>' +
+            '</button>' +
+          '</div>';
+
+        body.querySelectorAll('#bkBranchSeg [data-b]').forEach((b) =>
+          b.addEventListener('click', () => { f.branchId = b.dataset.b; state.bookingError = null; renderBooking(); }));
+        body.querySelectorAll('#bkMethodGrid [data-m]').forEach((b) =>
+          b.addEventListener('click', () => { f.serviceMethod = b.dataset.m; renderBooking(); }));
+        body.querySelectorAll('#bkDateStrip [data-d]').forEach((b) =>
+          b.addEventListener('click', () => { f.bookingDate = b.dataset.d; state.bookingError = null; renderBooking(); }));
+        body.querySelectorAll('[data-slot]').forEach((b) =>
+          b.addEventListener('click', () => { f.timeSlotIndex = Number(b.dataset.slot); renderBooking(); }));
+        document.getElementById('btnSlotUp').addEventListener('click', () => {
+          f.timeSlotIndex = Math.max(0, f.timeSlotIndex - 1); renderBooking();
+        });
+        document.getElementById('btnSlotDown').addEventListener('click', () => {
+          f.timeSlotIndex = Math.min(TIME_SLOTS.length - 1, f.timeSlotIndex + 1); renderBooking();
+        });
+
+      } else if (state.bookingStep === 2) {
+        body.innerHTML =
+          '<div class="surface-card stack-md">' +
+            '<div class="field">' +
+              '<label for="bkCatName">Nama Kucing</label>' +
+              '<input id="bkCatName" type="text" value="' + escapeAttr(f.catName) + '" placeholder="Contoh: Mochi / Oyen" />' +
+            '</div>' +
+            '<div>' +
+              '<p class="section-eyebrow" style="margin-left:0;">Paket Grooming</p>' +
+              '<div class="seg-control" id="bkPkgSeg">' +
+                Object.keys(PACKAGE_META).map((id) =>
+                  '<button class="seg-btn ' + (f.packageId === id ? 'active' : '') + '" data-p="' + id + '">' + PACKAGE_META[id].short + '</button>'
+                ).join('') +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<p class="section-eyebrow" style="margin-left:0;">Temperamen Kucing</p>' +
+              '<div class="seg-control" id="bkTempSeg">' +
+                Object.keys(TEMPERAMENT_LABELS).map((t) =>
+                  '<button class="seg-btn ' + (f.temperament === t ? 'active' : '') + '" data-t="' + t + '">' + TEMPERAMENT_LABELS[t] + '</button>'
+                ).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          /* Ref 07: Tactile Horizontal Ruler Dial for Cat Weight */
+          '<div class="dial-card">' +
+            '<div style="font-size:11.5px;font-weight:700;color:var(--ink-muted);margin-bottom:6px;">Geser Penggaris Bobot Kucing</div>' +
+            '<div class="dial-readout tabular" id="weightReadout">' + f.weightKg.toFixed(1) + '<small>kg</small></div>' +
+            '<div class="dial-sub" id="weightCatBadge">Kategori ' + WEIGHT_LABELS[comp.wCat] + ' · ' + formatRp(comp.pkgPrice) + '</div>' +
+            '<div class="dial-ruler-wrap">' +
+              '<div class="dial-ticks" id="weightTicks" style="background-position: ' + (-(f.weightKg - 0.5) * 32) + 'px bottom, ' + (-(f.weightKg - 0.5) * 32) + 'px bottom;"></div>' +
+              '<div class="dial-needle"></div>' +
+              '<input class="dial-range" id="weightRange" type="range" min="0.5" max="9.0" step="0.1" value="' + f.weightKg + '" aria-label="Berat kucing dalam kilogram" />' +
+            '</div>' +
+            '<div class="dial-controls">' +
+              '<button class="dial-step-btn" id="btnWMinus" aria-label="Kurangi 0.1 kg">&minus;</button>' +
+              '<span style="font-size:11.5px;font-weight:700;color:var(--ink-muted);">0.5 – 9.0 kg</span>' +
+              '<button class="dial-step-btn" id="btnWPlus" aria-label="Tambah 0.1 kg">+</button>' +
+            '</div>' +
+          '</div>' +
+
+          /* Live LBS Delivery Calculator */
+          '<div class="surface-card stack-sm">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+              '<strong style="font-family:var(--font-display);font-size:14px;">Kalkulator Ongkir LBS</strong>' +
+              '<span class="pill pill-info tabular">' + comp.distKm.toFixed(2) + ' km</span>' +
+            '</div>' +
+            '<div style="font-size:12px;color:var(--ink-muted);">Ke ' + BRANCHES[f.branchId].name + ' · Estimasi: <strong style="color:var(--primary);" class="tabular">' + (comp.isCourier ? formatRp(comp.deliveryFee) : 'Rp 0 (Non-Kurir)') + '</strong></div>' +
+            '<div class="chip-wrap" id="bkLbsChips" style="margin-top:4px;">' +
+              Object.values(LBS_SIMULATION_POINTS).map((pt) =>
+                '<button class="chip ' + (f.simulationId === pt.id ? 'active' : '') + '" data-sim="' + pt.id + '">' + pt.label + '</button>'
+              ).join('') +
+            '</div>' +
+          '</div>';
+
+        const updateWeightUi = (val) => {
+          const clamped = Math.round(Math.min(9.0, Math.max(0.5, Number(val))) * 10) / 10;
+          f.weightKg = clamped;
+          const c = getBookingComputed();
+          document.getElementById('weightReadout').innerHTML = clamped.toFixed(1) + '<small>kg</small>';
+          document.getElementById('weightCatBadge').textContent = 'Kategori ' + WEIGHT_LABELS[c.wCat] + ' · ' + formatRp(c.pkgPrice);
+          const ticks = document.getElementById('weightTicks');
+          const off = -(clamped - 0.5) * 32;
+          ticks.style.backgroundPosition = off + 'px bottom, ' + off + 'px bottom';
+          document.getElementById('weightRange').value = clamped;
+        };
+
+        document.getElementById('bkCatName').addEventListener('input', (e) => { f.catName = e.target.value; });
+        document.getElementById('weightRange').addEventListener('input', (e) => updateWeightUi(e.target.value));
+        document.getElementById('btnWMinus').addEventListener('click', () => updateWeightUi(f.weightKg - 0.1));
+        document.getElementById('btnWPlus').addEventListener('click', () => updateWeightUi(f.weightKg + 0.1));
+        body.querySelectorAll('#bkPkgSeg [data-p]').forEach((b) =>
+          b.addEventListener('click', () => { f.packageId = b.dataset.p; renderBooking(); }));
+        body.querySelectorAll('#bkTempSeg [data-t]').forEach((b) =>
+          b.addEventListener('click', () => { f.temperament = b.dataset.t; renderBooking(); }));
+        body.querySelectorAll('#bkLbsChips [data-sim]').forEach((b) =>
+          b.addEventListener('click', () => { f.simulationId = b.dataset.sim; renderBooking(); }));
+
+      } else {
+        const normPhone = normalizePhoneTo62(f.customerPhone);
+        const dateObj = UPCOMING_DATES.find((d) => d.iso === f.bookingDate);
+        body.innerHTML =
+          '<div class="surface-card stack-md">' +
+            '<div class="field">' +
+              '<label for="bkCustName">Nama Pemilik (Pawrent)</label>' +
+              '<input id="bkCustName" type="text" value="' + escapeAttr(f.customerName) + '" placeholder="Contoh: Nadia Putri" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="bkCustPhone">Nomor WhatsApp <span class="tabular" id="phoneNormHint" style="font-weight:600;color:var(--primary);">' + (normPhone ? normPhone : '') + '</span></label>' +
+              '<input id="bkCustPhone" type="tel" value="' + escapeAttr(f.customerPhone) + '" placeholder="081234567890" />' +
+              '<span class="field-hint">Minimal 10 digit. Otomatis dinormalkan ke format internasional 62…</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="inset-group">' +
+            '<div class="inset-row" style="background:var(--primary-surface);">' +
+              '<strong style="font-family:var(--font-display);font-size:13.5px;color:var(--primary);">Ringkasan Estimasi</strong>' +
+              '<span class="pill pill-info">' + BRANCHES[f.branchId].short + '</span>' +
+            '</div>' +
+            '<div class="inset-row"><span style="font-size:13px;color:var(--ink-secondary);">Kucing &amp; Bobot</span><strong style="font-size:13px;">' + (f.catName || 'Kucing') + ' · ' + f.weightKg.toFixed(1) + ' kg (' + comp.wCat.replace('_', '/') + ')</strong></div>' +
+            '<div class="inset-row"><span style="font-size:13px;color:var(--ink-secondary);">Jadwal</span><strong class="tabular" style="font-size:12.5px;">' + (dateObj ? dateObj.full : f.bookingDate) + ' · ' + TIME_SLOTS[f.timeSlotIndex] + '</strong></div>' +
+            '<div class="inset-row"><span style="font-size:13px;color:var(--ink-secondary);">Paket ' + PACKAGE_META[f.packageId].short + '</span><strong class="tabular" style="font-size:13px;">' + formatRp(comp.pkgPrice) + '</strong></div>' +
+            '<div class="inset-row"><span style="font-size:13px;color:var(--ink-secondary);">Ongkir (' + SERVICE_METHODS[f.serviceMethod].label + (comp.isCourier ? ' · ' + comp.distKm + ' km' : '') + ')</span><strong class="tabular" style="font-size:13px;">' + formatRp(comp.deliveryFee) + '</strong></div>' +
+            '<div class="inset-row" style="background:var(--surface-subtle);"><strong style="font-family:var(--font-display);font-size:14.5px;">Total Estimasi</strong><strong class="tabular" style="font-family:var(--font-display);font-size:17px;color:var(--primary);">' + formatRp(comp.total) + '</strong></div>' +
+          '</div>';
+
+        document.getElementById('bkCustName').addEventListener('input', (e) => { f.customerName = e.target.value; });
+        document.getElementById('bkCustPhone').addEventListener('input', (e) => {
+          f.customerPhone = e.target.value;
+          document.getElementById('phoneNormHint').textContent = normalizePhoneTo62(e.target.value);
+        });
+      }
+
+      // Navigation buttons
+      const nav = document.getElementById('bookingNavBtns');
+      let navHtml = '';
+      if (state.bookingStep > 1) {
+        navHtml += '<button class="btn btn-ghost" style="flex:0.42;" id="btnBkPrev">Kembali</button>';
+      }
+      if (state.bookingStep < 3) {
+        navHtml += '<button class="btn btn-dark" style="flex:1;" id="btnBkNext">Lanjut ' + ICONS.arrowR + '</button>';
+      } else {
+        navHtml += '<button class="btn btn-dark" style="flex:1;" id="btnBkSubmit">Konfirmasi Reservasi</button>';
+      }
+      nav.innerHTML = navHtml;
+
+      const prevBtn = document.getElementById('btnBkPrev');
+      if (prevBtn) prevBtn.addEventListener('click', () => { state.bookingError = null; state.bookingStep -= 1; renderBooking(); });
+      const nextBtn = document.getElementById('btnBkNext');
+      if (nextBtn) nextBtn.addEventListener('click', () => {
+        const c = getBookingComputed();
+        if (state.bookingStep === 1 && c.fridayBlocked) {
+          state.bookingError = 'Pilih tanggal selain hari Jumat untuk melanjutkan reservasi.';
+          renderBooking(); return;
+        }
+        if (state.bookingStep === 2 && !f.catName.trim()) {
+          state.bookingError = 'Isi nama kucing terlebih dahulu.';
+          renderBooking(); return;
+        }
+        state.bookingError = null;
+        state.bookingStep += 1;
+        renderBooking();
+      });
+      const subBtn = document.getElementById('btnBkSubmit');
+      if (subBtn) subBtn.addEventListener('click', submitBooking);
+    }
+
+    function submitBooking() {
+      const f = state.form;
+      const comp = getBookingComputed();
+      if (comp.fridayBlocked) {
+        state.bookingError = 'Hari Jumat libur untuk grooming dan kurir.'; renderBooking(); return;
+      }
+      if (!f.customerName.trim()) {
+        state.bookingError = 'Nama pemilik wajib diisi.'; renderBooking(); return;
+      }
+      const digits = f.customerPhone.replace(/\D/g, '');
+      if (digits.length < 10) {
+        state.bookingError = 'Nomor WhatsApp minimal 10 digit.'; renderBooking(); return;
+      }
+      const code = 'DMW-' + String(Math.floor(100000 + Math.random() * 899999));
+      const newBooking = {
+        bookingCode: code,
+        catName: f.catName.trim() || 'Momo',
+        customerName: f.customerName.trim(),
+        customerPhone: normalizePhoneTo62(f.customerPhone),
+        branchId: f.branchId,
+        packageId: f.packageId,
+        weightCategory: comp.wCat,
+        serviceMethod: f.serviceMethod,
+        bookingDate: f.bookingDate,
+        timeSlot: TIME_SLOTS[f.timeSlotIndex],
+        temperament: f.temperament,
+        groomingStatus: 'waiting',
+        dispatchStatus: comp.isCourier ? 'assigned' : null,
+        temperatureC: null,
+        distanceKm: comp.isCourier ? comp.distKm : 0,
+        deliveryFee: comp.deliveryFee,
+        packagePrice: comp.pkgPrice,
+        coordinates: comp.isCourier ? LBS_SIMULATION_POINTS[f.simulationId].coordinates : null,
+        notes: 'Reservasi guest baru via aplikasi mobile.',
+        photoUrl: null,
+      };
+      state.bookings.unshift(newBooking);
+      state.lastBookingCode = code;
+      state.activeTrackingCode = code;
+      state.bookingError = null;
+      state.bookingStep = 1;
+      showPush('Booking Terkonfirmasi!', 'Kode ' + code + ' untuk ' + newBooking.catName + ' berhasil dibuat di ' + BRANCHES[newBooking.branchId].name + '.');
+      navigate('tracking');
+    }
+
+    /* =====================================================================
+       I. RENDER: SCREEN 5 — TRACKING & BUKTI LAYANAN (Ref 05)
+       ===================================================================== */
+    function renderTracking() {
+      document.getElementById('trackCodeInput').value = state.activeTrackingCode;
+      const chips = document.getElementById('trackQuickChips');
+      chips.innerHTML = state.bookings.slice(0, 4).map((b) =>
+        '<button class="chip tabular ' + (state.activeTrackingCode === b.bookingCode ? 'active' : '') + '" data-code="' + b.bookingCode + '">' + b.bookingCode + ' · ' + b.catName + '</button>'
+      ).join('');
+      chips.querySelectorAll('[data-code]').forEach((btn) => {
+        btn.addEventListener('click', () => { state.activeTrackingCode = btn.dataset.code; renderTracking(); });
+      });
+
+      const booking = state.bookings.find((b) => b.bookingCode.toUpperCase() === state.activeTrackingCode.trim().toUpperCase());
+      const content = document.getElementById('trackContent');
+      if (!booking) {
+        content.innerHTML =
+          '<div class="alert-box alert-danger" role="alert">' + ICONS.alert +
+            '<div>Kode booking <strong>' + escapeHtml(state.activeTrackingCode) + '</strong> tidak ditemukan. Coba pilih salah satu kode sampel di atas.</div>' +
+          '</div>';
+        return;
+      }
+
+      const stageIdx = GROOMING_ORDER.indexOf(booking.groomingStatus);
+      const fillPct = (stageIdx / (GROOMING_ORDER.length - 1)) * 100;
+      const br = BRANCHES[booking.branchId];
+      const tempOk = typeof booking.temperatureC === 'number' ? isTempNormal(booking.temperatureC) : null;
+      const orbIcons = [ICONS.clock, ICONS.drop, ICONS.wind, ICONS.check];
+
+      let html =
+        /* Ref 05: Top Horizontal Status Pills */
+        '<div class="micro-strip" style="padding:0 0 2px;">' +
+          '<div class="micro-pill"><div class="micro-icon" style="background:var(--primary-surface);color:var(--primary);">' + ICONS.spark + '</div><div><div class="micro-label">Tahap</div><div class="micro-value tabular">' + (stageIdx + 1) + ' / 4</div></div></div>' +
+          '<div class="micro-pill"><div class="micro-icon" style="background:' + (tempOk === false ? 'var(--warn-bg)' : 'var(--ok-bg)') + ';color:' + (tempOk === false ? 'var(--warn-text)' : 'var(--ok-text)') + ';">' + (tempOk === false ? ICONS.alert : ICONS.pulse) + '</div><div><div class="micro-label">Suhu Vital</div><div class="micro-value tabular">' + (typeof booking.temperatureC === 'number' ? booking.temperatureC.toFixed(1) + '°C' : 'Belum') + '</div></div></div>' +
+          '<div class="micro-pill"><div class="micro-icon" style="background:var(--surface-subtle);color:var(--ink-secondary);">' + ICONS.pin + '</div><div><div class="micro-label">Cabang</div><div class="micro-value">' + br.short + '</div></div></div>' +
+        '</div>' +
+
+        /* Ref 05: Glowing 4-Orb Care Timeline Panel */
+        '<div class="orbs-panel">' +
+          '<div class="orbs-row">' +
+            '<div class="orbs-track"><div class="orbs-track-fill" style="width:' + fillPct + '%"></div></div>' +
+            GROOMING_ORDER.map((s, i) => {
+              const cls = i < stageIdx ? 'done' : (i === stageIdx ? 'current' : '');
+              return (
+                '<div class="orb-node ' + cls + '">' +
+                  '<div class="orb-circle"><div class="orb-inner-dot"></div></div>' +
+                  '<div class="orb-icon">' + orbIcons[i] + '</div>' +
+                  '<div class="orb-label">' + GROOMING_SHORT[s] + '</div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+          '<div class="orbs-caption">' +
+            '<h4>' + booking.catName + ' — ' + GROOMING_LABELS[booking.groomingStatus] + '</h4>' +
+            '<p>' + PACKAGE_META[booking.packageId].label + ' (' + booking.weightCategory.replace('_', '/') + ') · ' + booking.timeSlot + ' WIB</p>' +
+          '</div>' +
+        '</div>';
+
+      if (booking.dispatchStatus) {
+        const dIdx = DISPATCH_ORDER.indexOf(booking.dispatchStatus);
+        html +=
+          '<div class="surface-card stack-sm">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+              '<strong style="font-family:var(--font-display);font-size:13.5px;">Progres Kurir Antar-Jemput</strong>' +
+              '<span class="pill pill-info">' + DISPATCH_LABELS[booking.dispatchStatus] + '</span>' +
+            '</div>' +
+            '<div class="dispatch-strip">' +
+              DISPATCH_ORDER.map((ds, i) =>
+                '<div class="dsp-dot-wrap ' + (i <= dIdx ? 'active' : '') + '">' +
+                  '<span class="dsp-dot ' + (i < dIdx ? 'done' : (i === dIdx ? 'current' : '')) + '"></span>' +
+                  '<span class="dsp-txt">' + DISPATCH_SHORT[ds] + '</span>' +
+                '</div>'
+              ).join('') +
+            '</div>' +
+          '</div>';
+      }
+
+      /* Ref 05: 2-Column Clinical Readout */
+      html +=
+        '<div class="readout-grid">' +
+          '<div class="readout-tile">' +
+            '<div class="readout-lbl">Suhu Tubuh</div>' +
+            '<div class="readout-val tabular">' + (typeof booking.temperatureC === 'number' ? booking.temperatureC.toFixed(1) + '°C' : '—') + '</div>' +
+            '<div class="readout-sub">' + (tempOk === null ? 'Menunggu skrining' : (tempOk ? '<span style="color:var(--ok-text);font-weight:700;">Normal (37.8–39.2)</span>' : '<span style="color:var(--warn-text);font-weight:700;">Perlu Perhatian</span>')) + '</div>' +
+          '</div>' +
+          '<div class="readout-tile">' +
+            '<div class="readout-lbl">Temperamen</div>' +
+            '<div class="readout-val">' + TEMPERAMENT_LABELS[booking.temperament] + '</div>' +
+            '<div class="readout-sub">Total <span class="tabular">' + formatRp(booking.packagePrice + booking.deliveryFee) + '</span></div>' +
+          '</div>' +
+        '</div>';
+
+      if (tempOk === false) {
+        html += '<div class="alert-box alert-warn">' + ICONS.alert + '<div>Suhu di luar rentang normal (37,8°C – 39,2°C). Staf akan menghubungi Anda sebelum tindakan grooming.</div></div>';
+      }
+
+      /* Photo Proof */
+      html +=
+        '<div class="surface-card stack-sm">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<strong style="font-family:var(--font-display);font-size:13.5px;">Foto Bukti Layanan</strong>' +
+            '<span class="pill ' + (booking.photoUrl ? 'pill-ok' : 'pill-neutral') + '">' + (booking.photoUrl ? 'Tersedia' : 'Menunggu') + '</span>' +
+          '</div>' +
+          (booking.photoUrl
+            ? '<div class="proof-photo-box"><img src="' + booking.photoUrl + '" alt="Foto bukti kondisi ' + escapeAttr(booking.catName) + '" /><span class="proof-stamp">' + br.short + ' · Terverifikasi</span></div>'
+            : '<div class="proof-photo-box" style="aspect-ratio:16/7;"><span style="font-size:12.5px;color:var(--ink-muted);font-weight:600;">Foto belum diunggah oleh Driver / Staf</span></div>') +
+        '</div>';
+
+      /* 1-Tap Contact */
+      html +=
+        '<div class="surface-card stack-sm">' +
+          '<div>' +
+            '<strong style="font-family:var(--font-display);font-size:14px;">Hubungi ' + br.name + '</strong>' +
+            '<div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">' + br.phoneDisplay + '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button class="btn btn-soft" style="flex:1;min-height:42px;" id="btnTrkCall">' + ICONS.phone + ' Telepon</button>' +
+            '<button class="btn btn-primary" style="flex:1;min-height:42px;" id="btnTrkWa">' + ICONS.msg + ' WhatsApp</button>' +
+          '</div>' +
+        '</div>';
+
+      content.innerHTML = html;
+      document.getElementById('btnTrkCall').addEventListener('click', () =>
+        showPush('Membuka Dialer Telepon', 'tel:' + br.phone));
+      document.getElementById('btnTrkWa').addEventListener('click', () =>
+        showPush('Membuka WhatsApp', 'Menanyakan booking ' + booking.bookingCode + ' ke ' + br.name));
+    }
+
+    /* =====================================================================
+       J. RENDER: SCREEN 7 — INTERNAL TASK LIST
+       ===================================================================== */
+    function renderInternalTasks() {
+      const roleLabel = state.internalRoleView === 'driver' ? 'Driver Kurir' : 'Staf Klinik';
+      document.getElementById('internalSubtitle').textContent = roleLabel + ' · ' + BRANCHES[state.internalBranchFilter].name;
+
+      document.querySelectorAll('#internalRoleSeg [data-role]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.role === state.internalRoleView);
+      });
+
+      const brChips = document.getElementById('internalBranchChips');
+      brChips.innerHTML = Object.values(BRANCHES).map((br) =>
+        '<button class="chip ' + (state.internalBranchFilter === br.id ? 'active' : '') + '" data-br="' + br.id + '">' + br.name + '</button>'
+      ).join('');
+      brChips.querySelectorAll('[data-br]').forEach((btn) =>
+        btn.addEventListener('click', () => { state.internalBranchFilter = btn.dataset.br; renderInternalTasks(); }));
+
+      const offlineEl = document.getElementById('internalOfflineBanner');
+      if (state.isOffline || state.offlineQueue.length > 0) {
+        offlineEl.innerHTML =
+          '<div class="alert-box alert-warn" style="align-items:center;justify-content:space-between;">' +
+            '<div style="display:flex;gap:8px;align-items:center;">' + ICONS.alert +
+              '<div><strong>' + (state.isOffline ? 'Mode Offline Aktif' : 'Antrean Siap Disinkronkan') + '</strong><div class="tabular">Tertunda: ' + state.offlineQueue.length + ' pembaruan</div></div>' +
+            '</div>' +
+            '<button class="btn btn-dark btn-sm" id="btnSyncQueue">Sinkronkan</button>' +
+          '</div>';
+        document.getElementById('btnSyncQueue').addEventListener('click', () => {
+          if (state.isOffline) {
+            showPush('Masih Offline', 'Matikan simulasi offline di Panel Kontrol untuk menyinkronkan ' + state.offlineQueue.length + ' item.');
+            return;
+          }
+          const n = state.offlineQueue.length;
+          state.offlineQueue.forEach((op) => applyTaskMutation(op));
+          state.offlineQueue = [];
+          showPush('Sinkronisasi Berhasil', n + ' pembaruan tugas berhasil dikirim ke server.');
+          renderInternalTasks();
+        });
+      } else {
+        offlineEl.innerHTML = '';
+      }
+
+      const filters = [
+        { id: 'all', label: 'Semua' },
+        { id: 'waiting', label: 'Menunggu' },
+        { id: 'process', label: 'Proses' },
+        { id: 'ready', label: 'Siap' },
+      ];
+      const fChips = document.getElementById('internalFilterChips');
+      fChips.innerHTML = filters.map((fl) =>
+        '<button class="chip ' + (state.internalStatusFilter === fl.id ? 'active' : '') + '" data-fl="' + fl.id + '">' + fl.label + '</button>'
+      ).join('');
+      fChips.querySelectorAll('[data-fl]').forEach((btn) =>
+        btn.addEventListener('click', () => { state.internalStatusFilter = btn.dataset.fl; renderInternalTasks(); }));
+
+      const list = state.bookings.filter((b) => {
+        if (b.branchId !== state.internalBranchFilter) return false;
+        if (state.internalStatusFilter === 'waiting') return b.groomingStatus === 'waiting';
+        if (state.internalStatusFilter === 'ready') return b.groomingStatus === 'ready';
+        if (state.internalStatusFilter === 'process') return b.groomingStatus === 'bathing' || b.groomingStatus === 'drying_finishing';
+        return true;
+      });
+
+      const listEl = document.getElementById('internalTasksList');
+      if (!list.length) {
+        listEl.innerHTML = '<div class="surface-card" style="text-align:center;color:var(--ink-muted);font-size:13px;">Tidak ada tugas pada filter cabang ini.</div>';
+        return;
+      }
+
+      listEl.innerHTML = list.map((t) => {
+        const tempAlert = typeof t.temperatureC === 'number' && !isTempNormal(t.temperatureC);
+        const badgeCls = t.groomingStatus === 'ready' ? 'pill-ok' : (tempAlert ? 'pill-warn' : 'pill-info');
+        return (
+          '<button class="task-card" data-tid="' + t.bookingCode + '">' +
+            '<div class="task-card-head">' +
+              '<span class="task-cat">' + t.catName + ' <span class="tabular" style="font-size:12px;color:var(--ink-muted);font-weight:600;">· ' + t.bookingCode + '</span></span>' +
+              '<span class="pill ' + badgeCls + '">' + GROOMING_SHORT[t.groomingStatus] + '</span>' +
+            '</div>' +
+            '<div class="task-meta">' +
+              '<span>' + t.customerName + '</span>' +
+              '<span class="tabular">' + t.timeSlot + '</span>' +
+              '<span>' + SERVICE_METHODS[t.serviceMethod].label + '</span>' +
+            '</div>' +
+            (tempAlert ? '<div class="pill pill-warn" style="align-self:flex-start;">Suhu ' + t.temperatureC.toFixed(1) + '°C · Perlu Perhatian</div>' : '') +
+          '</button>'
+        );
+      }).join('');
+      listEl.querySelectorAll('[data-tid]').forEach((btn) =>
+        btn.addEventListener('click', () => { state.activeTaskId = btn.dataset.tid; navigate('internal-detail'); }));
+    }
+
+    function applyTaskMutation(op) {
+      const t = state.bookings.find((b) => b.bookingCode === op.code);
+      if (!t) return;
+      if (op.type === 'grooming') t.groomingStatus = op.status;
+      if (op.type === 'dispatch') t.dispatchStatus = op.status;
+      if (typeof op.temperatureC === 'number') t.temperatureC = op.temperatureC;
+      if (op.temperament) t.temperament = op.temperament;
+      if (op.notes !== undefined) t.notes = op.notes;
+    }
+
+    /* =====================================================================
+       K. RENDER: SCREEN 8 — INTERNAL TASK DETAIL (Role-Adaptive + Ref 07 Dial)
+       ===================================================================== */
+    function renderInternalDetail() {
+      const task = state.bookings.find((b) => b.bookingCode === state.activeTaskId) || state.bookings[0];
+      state.activeTaskId = task.bookingCode;
+      const isDriver = state.internalRoleView === 'driver';
+      document.getElementById('detailHeaderCode').textContent = task.bookingCode + ' · ' + task.catName;
+      document.getElementById('detailHeaderRole').textContent = isDriver ? 'Mode Driver Kurir' : 'Mode Staf Klinik';
+      document.getElementById('detailBranchBadge').textContent = BRANCHES[task.branchId].short;
+
+      const body = document.getElementById('detailBody');
+      let html =
+        '<div class="surface-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+          '<div>' +
+            '<div style="font-family:var(--font-display);font-size:16px;font-weight:800;">' + task.catName + ' (' + task.weightCategory.replace('_', '/') + ')</div>' +
+            '<div style="font-size:12px;color:var(--ink-secondary);margin-top:2px;">' + task.bookingDate + ' · ' + task.timeSlot + ' WIB</div>' +
+          '</div>' +
+          '<span class="pill pill-info">' + SERVICE_METHODS[task.serviceMethod].label + '</span>' +
+        '</div>';
+
+      if (!isDriver) {
+        const curTemp = typeof task.temperatureC === 'number' ? task.temperatureC : 38.4;
+        const ok = isTempNormal(curTemp);
+        const gIdx = GROOMING_ORDER.indexOf(task.groomingStatus);
+        const nextG = gIdx < GROOMING_ORDER.length - 1 ? GROOMING_ORDER[gIdx + 1] : null;
+
+        html +=
+          '<div class="surface-card stack-sm">' +
+            '<p class="section-eyebrow" style="margin-left:0;">Temperamen Kucing</p>' +
+            '<div class="seg-control" id="detTempSeg">' +
+              Object.keys(TEMPERAMENT_LABELS).map((t) =>
+                '<button class="seg-btn ' + (task.temperament === t ? 'active' : '') + '" data-t="' + t + '">' + TEMPERAMENT_LABELS[t] + '</button>'
+              ).join('') +
+            '</div>' +
+          '</div>' +
+
+          /* Ref 07: Precision Clinical Temperature Ruler Dial */
+          '<div class="dial-card">' +
+            '<div style="font-size:11.5px;font-weight:700;color:var(--ink-muted);margin-bottom:6px;">Skrining Suhu Vital Kucing (°C)</div>' +
+            '<div class="dial-readout tabular" id="cliTempReadout">' + curTemp.toFixed(1) + '<small>°C</small></div>' +
+            '<div class="dial-sub" id="cliTempStatus" style="color:' + (ok ? 'var(--ok-text)' : 'var(--warn-text)') + ';">' +
+              (ok ? 'Normal (37.8 – 39.2 °C)' : 'Peringatan Klinis — Di luar rentang normal') +
+            '</div>' +
+            '<div class="dial-ruler-wrap">' +
+              '<div class="dial-ticks" id="cliTempTicks" style="background-position:' + (-(curTemp - 36.0) * 44) + 'px bottom, ' + (-(curTemp - 36.0) * 44) + 'px bottom;"></div>' +
+              '<div class="dial-needle"></div>' +
+              '<input class="dial-range" id="cliTempRange" type="range" min="36.0" max="41.5" step="0.1" value="' + curTemp + '" aria-label="Suhu tubuh kucing" />' +
+            '</div>' +
+            '<div class="dial-controls">' +
+              '<button class="dial-step-btn" id="btnTMinus" aria-label="Turunkan 0.1 derajat">&minus;</button>' +
+              '<span class="tabular" style="font-size:11.5px;font-weight:700;color:var(--ink-muted);">36.0 – 41.5 °C</span>' +
+              '<button class="dial-step-btn" id="btnTPlus" aria-label="Naikkan 0.1 derajat">+</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div id="cliTempWarnWrap">' +
+            (!ok ? '<div class="alert-box alert-warn" role="alert">' + ICONS.alert + '<div>Suhu berada di luar rentang normal (37,8–39,2°C). Periksa kondisi kucing atau jadwalkan ulang sesuai prosedur klinik.</div></div>' : '') +
+          '</div>' +
+
+          '<div class="surface-card stack-md">' +
+            '<div class="field">' +
+              '<label for="detNotes">Catatan Klinis</label>' +
+              '<textarea id="detNotes" placeholder="Kondisi kulit, bulu, atau perilaku">' + escapeHtml(task.notes || '') + '</textarea>' +
+            '</div>' +
+            (nextG
+              ? '<button class="btn btn-dark btn-block" id="btnAdvGroom">Lanjutkan ke: ' + GROOMING_LABELS[nextG] + '</button>'
+              : '<div class="alert-box alert-ok">' + ICONS.check + '<div>Seluruh tahap perawatan telah selesai.</div></div>') +
+          '</div>';
+      } else {
+        const eligible = SERVICE_METHODS[task.serviceMethod].courier;
+        const dStatus = task.dispatchStatus || 'assigned';
+        const dIdx = DISPATCH_ORDER.indexOf(dStatus);
+        const nextD = dIdx < DISPATCH_ORDER.length - 1 ? DISPATCH_ORDER[dIdx + 1] : null;
+
+        html +=
+          '<div class="surface-card stack-md">' +
+            '<div>' +
+              '<div style="font-family:var(--font-display);font-size:15px;font-weight:800;">' + task.customerName + '</div>' +
+              '<div class="tabular" style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;">' + task.customerPhone + (task.coordinates ? ' · ' + task.distanceKm + ' km dari cabang' : '') + '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;">' +
+              '<button class="btn btn-soft" style="flex:1;min-height:42px;" id="btnDrvCall">' + ICONS.phone + ' Telepon</button>' +
+              '<button class="btn btn-primary" style="flex:1;min-height:42px;" id="btnDrvWa">' + ICONS.msg + ' WhatsApp</button>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="detNotes">Catatan Serah-Terima</label>' +
+              '<textarea id="detNotes" placeholder="Catatan pengantaran atau alamat">' + escapeHtml(task.notes || '') + '</textarea>' +
+            '</div>' +
+            (eligible
+              ? (nextD
+                  ? '<button class="btn btn-dark btn-block" id="btnAdvDisp">Lanjutkan: ' + DISPATCH_LABELS[nextD] + '</button>'
+                  : '<div class="alert-box alert-ok">' + ICONS.check + '<div>Pengantaran selesai.</div></div>')
+              : '<div class="alert-box alert-info">' + ICONS.alert + '<div>Tugas ini bertipe <strong>' + SERVICE_METHODS[task.serviceMethod].label + '</strong> sehingga tidak memerlukan aksi penjemputan kurir.</div></div>') +
+          '</div>';
+      }
+
+      /* Proof Photo Card */
+      html +=
+        '<div class="surface-card stack-sm">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<strong style="font-family:var(--font-display);font-size:14px;">Foto Bukti ' + (isDriver ? 'Serah-Terima' : 'Skrining') + '</strong>' +
+            '<span class="pill ' + (task.photoUrl ? 'pill-ok' : 'pill-neutral') + '">' + (task.photoUrl ? 'Terunggah' : 'Kosong') + '</span>' +
+          '</div>' +
+          (task.photoUrl
+            ? '<div class="proof-photo-box"><img src="' + task.photoUrl + '" alt="Bukti foto" /><span class="proof-stamp">Tersinkron ke Lacak Tamu</span></div>'
+            : '') +
+          '<button class="btn btn-soft btn-block" id="btnOpenCamera">' + ICONS.cam + ' ' + (task.photoUrl ? 'Ambil Ulang Foto Bukti' : 'Buka Kamera Bukti') + '</button>' +
+        '</div>';
+
+      body.innerHTML = html;
+
+      if (!isDriver) {
+        const updateTemp = (val) => {
+          const t = Math.round(Math.min(41.5, Math.max(36.0, Number(val))) * 10) / 10;
+          task.temperatureC = t;
+          const isOk = isTempNormal(t);
+          document.getElementById('cliTempReadout').innerHTML = t.toFixed(1) + '<small>°C</small>';
+          const st = document.getElementById('cliTempStatus');
+          st.style.color = isOk ? 'var(--ok-text)' : 'var(--warn-text)';
+          st.textContent = isOk ? 'Normal (37.8 – 39.2 °C)' : 'Peringatan Klinis — Di luar rentang normal';
+          const off = -(t - 36.0) * 44;
+          document.getElementById('cliTempTicks').style.backgroundPosition = off + 'px bottom, ' + off + 'px bottom';
+          document.getElementById('cliTempRange').value = t;
+          document.getElementById('cliTempWarnWrap').innerHTML = !isOk
+            ? '<div class="alert-box alert-warn" role="alert">' + ICONS.alert + '<div>Suhu berada di luar rentang normal (37,8–39,2°C). Periksa kondisi kucing atau jadwalkan ulang sesuai prosedur klinik.</div></div>'
+            : '';
+        };
+        document.getElementById('cliTempRange').addEventListener('input', (e) => updateTemp(e.target.value));
+        document.getElementById('btnTMinus').addEventListener('click', () => updateTemp((task.temperatureC || 38.4) - 0.1));
+        document.getElementById('btnTPlus').addEventListener('click', () => updateTemp((task.temperatureC || 38.4) + 0.1));
+        body.querySelectorAll('#detTempSeg [data-t]').forEach((b) =>
+          b.addEventListener('click', () => { task.temperament = b.dataset.t; renderInternalDetail(); }));
+
+        const adv = document.getElementById('btnAdvGroom');
+        if (adv) adv.addEventListener('click', () => {
+          const next = GROOMING_ORDER[GROOMING_ORDER.indexOf(task.groomingStatus) + 1];
+          const notes = document.getElementById('detNotes').value;
+          const op = { code: task.bookingCode, type: 'grooming', status: next, temperatureC: task.temperatureC, temperament: task.temperament, notes };
+          if (state.isOffline) {
+            state.offlineQueue.push(op);
+            showPush('Disimpan di Antrean Offline', 'Pembaruan ' + task.catName + ' masuk antrean (' + state.offlineQueue.length + ' tertunda).');
+          } else {
+            applyTaskMutation(op);
+            showPush('Status Diperbarui', task.catName + ' kini: ' + GROOMING_LABELS[next] + '. Pelanggan menerima notifikasi.');
+          }
+          renderInternalDetail();
+        });
+      } else {
+        document.getElementById('btnDrvCall').addEventListener('click', () =>
+          showPush('Membuka Telepon', 'tel:' + task.customerPhone));
+        document.getElementById('btnDrvWa').addEventListener('click', () =>
+          showPush('Membuka WhatsApp', 'Menghubungi ' + task.customerName + ' untuk ' + task.bookingCode));
+        const adv = document.getElementById('btnAdvDisp');
+        if (adv) adv.addEventListener('click', () => {
+          const cur = task.dispatchStatus || 'assigned';
+          const next = DISPATCH_ORDER[DISPATCH_ORDER.indexOf(cur) + 1];
+          const notes = document.getElementById('detNotes').value;
+          const op = { code: task.bookingCode, type: 'dispatch', status: next, notes };
+          if (state.isOffline) {
+            state.offlineQueue.push(op);
+            showPush('Disimpan di Antrean Offline', 'Status kurir ' + task.catName + ' masuk antrean.');
+          } else {
+            applyTaskMutation(op);
+            showPush('Status Kurir Diperbarui', task.catName + ': ' + DISPATCH_LABELS[next]);
+          }
+          renderInternalDetail();
+        });
+      }
+
+      document.getElementById('btnOpenCamera').addEventListener('click', openCameraModal);
+    }
+
+    /* =====================================================================
+       L. CAMERA MODAL + ACCELEROMETER STABILITY SIMULATION
+       ===================================================================== */
+    function openCameraModal() {
+      state.camStable = true;
+      updateCameraStabilityUi();
+      document.getElementById('camModal').classList.add('open');
+    }
+    function closeCameraModal() {
+      document.getElementById('camModal').classList.remove('open');
+    }
+    function updateCameraStabilityUi() {
+      const pill = document.getElementById('camStabilityPill');
+      const txt = document.getElementById('camStabilityText');
+      const cat = document.getElementById('camCatSvg');
+      const btn = document.getElementById('btnCamCapture');
+      const tog = document.getElementById('btnToggleStability');
+      pill.classList.toggle('unstable', !state.camStable);
+      txt.textContent = state.camStable ? 'Ponsel stabil' : 'Tahan ponsel agar stabil';
+      cat.classList.toggle('shaking', !state.camStable);
+      btn.disabled = !state.camStable;
+      tog.textContent = state.camStable ? 'Simulasikan Ponsel Bergoyang (Accelerometer)' : 'Kembalikan ke Posisi Stabil';
+    }
+    function attachProofPhoto(mode) {
+      const task = state.bookings.find((b) => b.bookingCode === state.activeTaskId);
+      if (!task) return;
+      const now = new Date();
+      const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' WIB';
+      task.photoUrl = makeProofPhotoSvg(task.catName, task.temperatureC || 38.4, hhmm + (mode === 'mock' ? ' · Sim' : ''), mode === 'mock' ? 'warm' : 'sky');
+      closeCameraModal();
+      showPush('Foto Bukti Terunggah', 'Foto kondisi ' + task.catName + ' kini terlihat di layar Lacak pelanggan.');
+      renderInternalDetail();
+    }
+
+    /* =====================================================================
+       M. BOTTOM SHEETS (Quick LBS Estimator & Contact Cabang)
+       ===================================================================== */
+    function openLbsQuickSheet() {
+      let simId = state.form.simulationId;
+      let brId = state.form.branchId;
+      const renderSheet = () => {
+        const km = calculateDistanceKm(LBS_SIMULATION_POINTS[simId].coordinates, BRANCHES[brId].coordinates);
+        const fee = calculateDeliveryFee(km);
+        openSheet(
+          '<h3 style="margin:0 0 4px;font-family:var(--font-display);font-size:19px;font-weight:800;">Estimasi Ongkir LBS</h3>' +
+          '<p style="margin:0 0 14px;font-size:12.5px;color:var(--ink-muted);">Haversine jarak lurus dari titik Anda ke cabang Malang.</p>' +
+          '<div class="seg-control" id="shBrSeg" style="margin-bottom:12px;">' +
+            '<button class="seg-btn ' + (brId === 'sukun' ? 'active' : '') + '" data-b="sukun">Sukun</button>' +
+            '<button class="seg-btn ' + (brId === 'pakis' ? 'active' : '') + '" data-b="pakis">Pakis</button>' +
+          '</div>' +
+          '<div class="chip-wrap" id="shPtChips" style="margin-bottom:14px;">' +
+            Object.values(LBS_SIMULATION_POINTS).map((p) =>
+              '<button class="chip ' + (simId === p.id ? 'active' : '') + '" data-p="' + p.id + '">' + p.label + '</button>'
+            ).join('') +
+          '</div>' +
+          '<div class="surface-card" style="background:var(--primary-surface);display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
+            '<div><div style="font-size:11.5px;font-weight:700;color:var(--primary);">Jarak Terukur</div><div class="tabular" style="font-family:var(--font-display);font-size:22px;font-weight:800;">' + km.toFixed(2) + ' km</div></div>' +
+            '<div style="text-align:right;"><div style="font-size:11.5px;font-weight:700;color:var(--primary);">Tarif Kurir</div><div class="tabular" style="font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--primary);">' + formatRp(fee) + '</div></div>' +
+          '</div>' +
+          '<button class="btn btn-dark btn-block" id="shGoBook">Pakai untuk Reservasi</button>'
+        );
+        document.querySelectorAll('#shBrSeg [data-b]').forEach((b) => b.addEventListener('click', () => { brId = b.dataset.b; renderSheet(); }));
+        document.querySelectorAll('#shPtChips [data-p]').forEach((b) => b.addEventListener('click', () => { simId = b.dataset.p; renderSheet(); }));
+        document.getElementById('shGoBook').addEventListener('click', () => {
+          state.form.branchId = brId;
+          state.form.simulationId = simId;
+          state.form.serviceMethod = 'pick_up_delivery';
+          closeSheet();
+          state.bookingStep = 1;
+          navigate('booking');
+        });
+      };
+      renderSheet();
+    }
+
+    function openContactSheet() {
+      openSheet(
+        '<h3 style="margin:0 0 4px;font-family:var(--font-display);font-size:19px;font-weight:800;">Hubungi Cabang Malang</h3>' +
+        '<p style="margin:0 0 14px;font-size:12.5px;color:var(--ink-muted);">Panggilan langsung atau WhatsApp 1-tap ke admin.</p>' +
+        '<div class="stack-sm">' +
+          Object.values(BRANCHES).map((br) =>
+            '<div class="surface-card stack-sm" style="background:var(--surface-subtle);box-shadow:none;">' +
+              '<div><strong style="font-family:var(--font-display);font-size:14.5px;">' + br.name + '</strong><div style="font-size:12px;color:var(--ink-muted);">' + br.phoneDisplay + '</div></div>' +
+              '<div style="display:flex;gap:8px;">' +
+                '<button class="btn btn-ghost btn-sm" style="flex:1;" data-call="' + br.phone + '">' + ICONS.phone + ' Telepon</button>' +
+                '<button class="btn btn-primary btn-sm" style="flex:1;" data-wa="' + br.name + '">' + ICONS.msg + ' WhatsApp</button>' +
+              '</div>' +
+            '</div>'
+          ).join('') +
+        '</div>'
+      );
+      document.querySelectorAll('[data-call]').forEach((b) => b.addEventListener('click', () => {
+        closeSheet(); showPush('Membuka Telepon', 'tel:' + b.dataset.call);
+      }));
+      document.querySelectorAll('[data-wa]').forEach((b) => b.addEventListener('click', () => {
+        closeSheet(); showPush('Membuka WhatsApp', 'Terhubung ke admin ' + b.dataset.wa);
+      }));
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/"/g, '&quot;');
+    }
+
+    /* =====================================================================
+       N. EVENT WIRING
+       ===================================================================== */
+    document.getElementById('btnWelcomeStart').addEventListener('click', () => navigate('home'));
+    document.getElementById('btnWelcomeInternal').addEventListener('click', () => navigate('internal-login'));
+    document.getElementById('btnGoInternal').addEventListener('click', () => navigate(state.internalSession ? 'internal-tasks' : 'internal-login'));
+    document.getElementById('btnOpenLbsSheet').addEventListener('click', openLbsQuickSheet);
+    document.getElementById('btnOpenContactSheet').addEventListener('click', openContactSheet);
+
+    document.getElementById('btnCatalogBook').addEventListener('click', () => {
+      state.form.packageId = state.catalogPkg;
+      const mapMidKg = { XS: 1.2, S: 1.8, M_L: 3.4, XL: 5.8 };
+      state.form.weightKg = mapMidKg[state.catalogWeight];
+      state.bookingStep = 1;
+      navigate('booking');
+    });
+
+    document.getElementById('btnBookingReset').addEventListener('click', () => {
+      state.bookingStep = 1;
+      state.bookingError = null;
+      state.form.catName = '';
+      state.form.customerName = '';
+      state.form.customerPhone = '';
+      renderBooking();
+      showPush('Formulir Direset', 'Silakan mulai reservasi dari langkah 1.');
+    });
+
+    document.getElementById('btnTrackSearch').addEventListener('click', () => {
+      state.activeTrackingCode = document.getElementById('trackCodeInput').value.trim().toUpperCase();
+      renderTracking();
+    });
+    document.getElementById('btnRefreshTrack').addEventListener('click', () => {
+      renderTracking();
+      showPush('Status Diperbarui', 'Data pelacakan disinkronkan dari server.');
+    });
+
+    /* Internal Login */
+    document.getElementById('btnLoginBack').addEventListener('click', () => navigate('home'));
+    document.querySelectorAll('#loginBranchSeg [data-branch]').forEach((b) =>
+      b.addEventListener('click', () => {
+        state.loginBranch = b.dataset.branch;
+        document.querySelectorAll('#loginBranchSeg [data-branch]').forEach((x) => x.classList.toggle('active', x.dataset.branch === state.loginBranch));
+        document.getElementById('loginEmail').value = 'staf.' + state.loginBranch + '@drmeoww.id';
+      }));
+    document.getElementById('loginKeepSwitch').addEventListener('click', (e) => {
+      state.loginKeep = !state.loginKeep;
+      e.currentTarget.classList.toggle('on', state.loginKeep);
+      e.currentTarget.setAttribute('aria-checked', String(state.loginKeep));
+    });
+    function doLogin(role) {
+      const email = document.getElementById('loginEmail').value.trim();
+      const errBox = document.getElementById('loginErrorBox');
+      if (!email || !email.includes('@')) {
+        errBox.style.display = 'block';
+        errBox.innerHTML = '<div class="alert-box alert-danger">' + ICONS.alert + '<div>Masukkan format email internal yang valid.</div></div>';
+        return;
+      }
+      errBox.style.display = 'none';
+      state.internalSession = { role, branchId: state.loginBranch, email };
+      state.internalRoleView = role;
+      state.internalBranchFilter = state.loginBranch;
+      navigate('internal-tasks');
+    }
+    document.getElementById('btnDoLogin').addEventListener('click', () => doLogin('staff'));
+    document.getElementById('btnDemoStaff').addEventListener('click', () => doLogin('staff'));
+    document.getElementById('btnDemoDriver').addEventListener('click', () => doLogin('driver'));
+
+    /* Internal Tasks */
+    document.getElementById('btnInternalLogout').addEventListener('click', () => {
+      state.internalSession = null;
+      navigate('internal-login');
+    });
+    document.querySelectorAll('#internalRoleSeg [data-role]').forEach((b) =>
+      b.addEventListener('click', () => { state.internalRoleView = b.dataset.role; renderInternalTasks(); }));
+    document.getElementById('btnDetailBack').addEventListener('click', () => navigate('internal-tasks'));
+
+    /* Camera Modal */
+    document.getElementById('btnCamClose').addEventListener('click', closeCameraModal);
+    document.getElementById('btnToggleStability').addEventListener('click', () => {
+      state.camStable = !state.camStable; updateCameraStabilityUi();
+    });
+    document.getElementById('btnCamCapture').addEventListener('click', () => {
+      if (state.camStable) attachProofPhoto('live');
+    });
+    document.getElementById('btnCamMock').addEventListener('click', () => attachProofPhoto('mock'));
+
+    /* Desktop Director Panel */
+    document.querySelectorAll('.dir-btn[data-goto]').forEach((btn) =>
+      btn.addEventListener('click', () => navigate(btn.dataset.goto)));
+    document.getElementById('simFridaySwitch').addEventListener('click', (e) => {
+      state.simFriday = !state.simFriday;
+      e.currentTarget.classList.toggle('on', state.simFriday);
+      e.currentTarget.setAttribute('aria-checked', String(state.simFriday));
+      if (state.screen === 'home') renderHome();
+      if (state.screen === 'booking') renderBooking();
+      showPush(state.simFriday ? 'Simulasi Jumat Aktif' : 'Operasional Normal', state.simFriday ? 'Grooming & kurir libur hari Jumat.' : 'Slot harian kembali dibuka.');
+    });
+    document.getElementById('simOfflineSwitch').addEventListener('click', (e) => {
+      state.isOffline = !state.isOffline;
+      e.currentTarget.classList.toggle('on', state.isOffline);
+      e.currentTarget.setAttribute('aria-checked', String(state.isOffline));
+      if (state.screen === 'internal-tasks') renderInternalTasks();
+      showPush(state.isOffline ? 'Mode Offline Aktif' : 'Koneksi Kembali Online', state.isOffline ? 'Pembaruan tugas disimpan ke antrean offline.' : 'Tekan Sinkronkan untuk mengirim antrean.');
+    });
+    document.getElementById('openDirectorMobile').addEventListener('click', () =>
+      document.getElementById('directorPanel').classList.add('open-mobile'));
+    document.getElementById('closeDirectorMobile').addEventListener('click', () =>
+      document.getElementById('directorPanel').classList.remove('open-mobile'));
+
+    /* Boot (supports optional #screen hash for direct inspection) */
+    const initHash = (location.hash || '').replace(/^#/, '');
+    if (initHash && SCREEN_META[initHash]) {
+      navigate(initHash);
+    } else {
+      navigate('welcome');
+    }
+  </script>
+</body>
+</html>

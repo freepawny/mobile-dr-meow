@@ -50,3 +50,38 @@ jest.mock('@expo/vector-icons', () => {
     Ionicons: MockIcon,
   };
 });
+
+jest.mock('expo-linear-gradient', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    LinearGradient: (props: Record<string, unknown>) =>
+      React.createElement(View, { style: props.style, testID: props.testID }, props.children),
+  };
+});
+
+jest.mock('react-native-svg', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const createMockSvgComponent = () => {
+    const MockSvgNode = (props: Record<string, unknown>) =>
+      React.createElement(View, { style: props.style, testID: props.testID }, props.children);
+    return MockSvgNode;
+  };
+  return {
+    __esModule: true,
+    default: createMockSvgComponent(),
+    Svg: createMockSvgComponent(),
+    Path: createMockSvgComponent(),
+    Circle: createMockSvgComponent(),
+    Ellipse: createMockSvgComponent(),
+    Rect: createMockSvgComponent(),
+    Line: createMockSvgComponent(),
+    Defs: createMockSvgComponent(),
+    RadialGradient: createMockSvgComponent(),
+    LinearGradient: createMockSvgComponent(),
+    Stop: createMockSvgComponent(),
+    G: createMockSvgComponent(),
+  };
+});

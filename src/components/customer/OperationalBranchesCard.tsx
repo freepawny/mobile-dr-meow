@@ -1,75 +1,71 @@
 /**
- * @file Komponen kartu informasi cabang operasional dan aksi kontak untuk SCR-01.
+ * @file Kartu daftar cabang operasional inset-grouped dengan jarak Haversine & kontak 1-tap.
  * @layer Components
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
-import { BranchContactActions } from '@/components/customer/BranchContactActions';
-import { BRANCHES } from '@/constants/businessRules';
-import { COLORS } from '@/constants/theme';
+import { AppButton } from '@/components/common/AppButton';
+import { BRANCHES, DEFAULT_FALLBACK_COORDS } from '@/constants/businessRules';
+import { useTelephony } from '@/hooks/useTelephony';
 import { commonStyles } from '@/styles/commonStyles';
 import { customerStyles } from '@/styles/customerStyles';
+import { calculateDistanceKm } from '@/utils/businessLogic';
 
 /**
- * Menampilkan daftar cabang operasional DR. MEOWW beserta alamat, telepon, dan tombol kontak.
- * @returns Kartu cabang operasional yang aksesibel.
+ * Menampilkan 2 cabang operasional Malang beserta jarak dari pusat kota dan pintasan WA.
+ * @returns Seksi inset-grouped cabang operasional DR. MEOWW.
  */
 export function OperationalBranchesCard() {
+  const { sendWhatsApp } = useTelephony();
   const branchList = Object.values(BRANCHES);
 
   return (
-    <View style={commonStyles.card}>
-      <View style={customerStyles.sectionHeaderRow}>
-        <View
-          style={customerStyles.sectionIconBadge}
-          accessible={false}
-          importantForAccessibility="no-hide-descendants">
-          <Ionicons name="location-outline" size={18} color={COLORS.primary} />
-        </View>
-        <Text style={commonStyles.sectionTitle} accessibilityRole="header" allowFontScaling>
-          Cabang Operasional
+    <View>
+      <View style={commonStyles.sectionEyebrowRow}>
+        <Text style={commonStyles.sectionEyebrow} allowFontScaling>
+          Cabang Operasional Malang
         </Text>
+        <Text style={commonStyles.helperText}>08.00–17.00 WIB</Text>
       </View>
-      {branchList.map((branch, index) => (
-        <View key={branch.id}>
-          {index > 0 ? <View style={customerStyles.divider} /> : null}
-          <View style={customerStyles.section}>
-            <Text style={customerStyles.packageTitle} allowFontScaling>
-              {branch.name}
-            </Text>
-            <View style={customerStyles.branchMetaRow}>
-              <Ionicons
-                name="map-outline"
-                size={16}
-                color={COLORS.textMuted}
-                accessible={false}
-                importantForAccessibility="no"
+      <View style={commonStyles.insetGroup}>
+        {branchList.map((branch, index) => {
+          const distanceKm = calculateDistanceKm(DEFAULT_FALLBACK_COORDS, branch.coordinates);
+          return (
+            <View
+              key={branch.id}
+              style={[
+                commonStyles.insetRow,
+                index > 0 ? commonStyles.insetRowBorder : null,
+              ]}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={customerStyles.packageTitle} allowFontScaling>
+                  {branch.name}
+                </Text>
+                <Text
+                  style={customerStyles.branchMetaText}
+                  numberOfLines={1}
+                  allowFontScaling>
+                  {branch.address}
+                </Text>
+                <Text style={customerStyles.branchDistanceText} allowFontScaling>
+                  ~{distanceKm.toFixed(1)} km dari Alun-Alun Malang
+                </Text>
+              </View>
+              <AppButton
+                label="WA"
+                variant="soft"
+                accessibilityLabel={`WhatsApp ${branch.name}`}
+                onPress={() =>
+                  void sendWhatsApp(
+                    branch.phone,
+                    `Halo ${branch.name}, saya ingin bertanya tentang layanan DR. MEOWW.`
+                  )
+                }
               />
-              <Text style={customerStyles.branchMetaText} allowFontScaling>
-                {branch.address}
-              </Text>
             </View>
-            <View style={customerStyles.branchMetaRow}>
-              <Ionicons
-                name="call-outline"
-                size={16}
-                color={COLORS.textMuted}
-                accessible={false}
-                importantForAccessibility="no"
-              />
-              <Text style={customerStyles.branchMetaText} allowFontScaling>
-                {branch.phone}
-              </Text>
-            </View>
-            <BranchContactActions
-              branchName={branch.name}
-              phone={branch.phone}
-              whatsappText={`Halo ${branch.name}, saya ingin bertanya tentang layanan DR. MEOWW.`}
-            />
-          </View>
-        </View>
-      ))}
+          );
+        })}
+      </View>
     </View>
   );
 }

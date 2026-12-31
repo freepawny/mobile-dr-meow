@@ -1,11 +1,14 @@
 import { BRANCHES, CLINICAL_TEMP_RANGE } from '@/constants/businessRules';
 import type { GeoLocation } from '@/types';
 import {
+  buildUpcomingBookingDates,
   calculateDeliveryFee,
   calculateDistanceKm,
+  categoryToDefaultWeightKg,
   isFridayBlocked,
   isTempNormal,
   normalizePhoneTo62,
+  weightKgToCategory,
 } from '@/utils/businessLogic';
 
 const SUKUN = BRANCHES.sukun.coordinates;
@@ -117,5 +120,34 @@ describe('businessLogic.normalizePhoneTo62', () => {
   // input tanpa digit tetap menghasilkan prefiks "62" tanpa nomor.
   it('mendokumentasikan perilaku input tanpa digit sebagai temuan', () => {
     expect(normalizePhoneTo62('---')).toBe('62');
+  });
+});
+
+describe('businessLogic.weightKgToCategory & categoryToDefaultWeightKg', () => {
+  it('memetakan berat badan kucing ke kategori XS, S, M_L, dan XL', () => {
+    expect(weightKgToCategory(1.2)).toBe('XS');
+    expect(weightKgToCategory(1.5)).toBe('S');
+    expect(weightKgToCategory(1.9)).toBe('S');
+    expect(weightKgToCategory(2.0)).toBe('M_L');
+    expect(weightKgToCategory(5.0)).toBe('M_L');
+    expect(weightKgToCategory(5.1)).toBe('XL');
+  });
+
+  it('mengembalikan berat tengah konsisten dengan kategori asalnya', () => {
+    expect(weightKgToCategory(categoryToDefaultWeightKg('XS'))).toBe('XS');
+    expect(weightKgToCategory(categoryToDefaultWeightKg('S'))).toBe('S');
+    expect(weightKgToCategory(categoryToDefaultWeightKg('M_L'))).toBe('M_L');
+    expect(weightKgToCategory(categoryToDefaultWeightKg('XL'))).toBe('XL');
+  });
+});
+
+describe('businessLogic.buildUpcomingBookingDates', () => {
+  it('menghasilkan 7 hari berurutan dengan penanda Jumat akurat', () => {
+    const start = new Date(2026, 11, 31); // 31 Des 2026 (Kamis)
+    const dates = buildUpcomingBookingDates(start, 7);
+    expect(dates).toHaveLength(7);
+    expect(dates[0]).toEqual({ iso: '2026-12-31', dayLabel: 'Kam', dayNumber: '31', isFriday: false });
+    expect(dates[1]).toEqual({ iso: '2027-01-01', dayLabel: 'Jum', dayNumber: '01', isFriday: true });
+    expect(dates[2].isFriday).toBe(false);
   });
 });
